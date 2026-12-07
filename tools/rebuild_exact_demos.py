@@ -91,7 +91,7 @@ def map_mixed(ev):
         return 6, max(36, min(96, m))
     if eng == '303' or p in (194, 195, 203, 111):
         return 1, max(28, min(60, m))
-    if eng == '808' or p in (208, 222, 232, 233, 235):
+    if eng == '808' or p in (208, 222, 232, 233, 234, 235):
         if p == 208: return 2, 36
         if p == 222: return 2, 49
         return 2, max(35, min(59, m))
@@ -105,13 +105,15 @@ def map_fox(ev):
     bus = min(7, int(ev['bus'])); m = int(ev['midi']); p = int(ev['presetIdx'])
     if p == 221: return 0, 38  # Snare roll -> T0 (808 BEAT)
     if p == 222: return 0, 49  # Piatti crash -> T0 (808 BEAT)
+    if p == 209: return 7, 49  # Gong -> T7 (808 BEAT)
     if p == 208:               # Timpani -> T7 (808 BEAT)
         return 7, 36 if m <= 38 else (41 if m <= 42 else 43)
-    if p == 111: return 1, max(28, min(55, m))  # Tuba -> T1 (SUB_BASS)
-    if p == 75:  return 2, max(36, min(84, m))  # Cellos -> T2 (STRINGS)
-    if p == 72:  return 3, max(48, min(96, m))  # Violins -> T3 (STRINGS)
-    if bus == 6: return 4, max(48, min(88, m))  # Lead Trumpets -> T4 (BRASS)
-    return 5, max(44, min(84, m))               # Horns/Trombones -> T5 (BRASS)
+    if p == 111: return 1, max(28, min(55, m))       # Tuba -> T1 (SUB_BASS)
+    if p == 77:  return 2, max(36, min(84, m - 12))  # Cellos (oct=-1) -> T2 (STRINGS)
+    if p in (72, 75): return 3, max(48, min(96, m))  # Violins / Strings -> T3 (STRINGS)
+    if p == 106: return 4, max(48, min(96, m + 12))  # Lead Trumpets (oct=+1) -> T4 (BRASS)
+    if bus in (6, 7): return 4, max(48, min(88, m))  # Brass Fanfare -> T4 (BRASS)
+    return 5, max(44, min(84, m))                    # Horns/Trombones -> T5 (BRASS)
 
 def load_json_events(filename, mapper):
     raw = json.load(open(os.path.join(SRC_DIR, filename)))['events']

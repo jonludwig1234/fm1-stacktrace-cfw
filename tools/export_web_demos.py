@@ -49,15 +49,15 @@ SONGS = [
         'reverbNorm': 0.24,
         'vols': [0.96, 0.94, 0.74, 0.84, 0.98, 0.76, 0.72, 0.84],
         'pans': [-0.22, 0.00, 0.00, 0.00, -0.26, 0.00, 0.26, 0.16],
-        'tracks': ['K250', 'B303', 'D808', 'K250', 'VA', 'D808', 'SID', 'GRAN'],
+        'tracks': ['DX7', 'B303', 'D808', 'K250', 'VA', 'D909', 'SID', 'GRAN'],
     },
     {
         'id': 4,
         'name': '5. 20th Century Fox Fanfare',
         'file': 'fox_events.json',
-        'bpm': 106,
-        'reverbNorm': 0.34,
-        'vols': [0.98, 1.04, 0.85, 0.90, 0.92, 0.98, 1.02, 0.85],
+        'bpm': 114,
+        'reverbNorm': 0.36,
+        'vols': [0.98, 1.04, 0.88, 0.90, 0.92, 0.98, 1.02, 0.90],
         'pans': [-0.08, 0.04, 0.00, -0.30, 0.24, -0.34, 0.28, 0.00],
         'tracks': ['K250', 'K250', 'K250', 'K250', 'K250', 'K250', 'K250', 'K250'],
     },
@@ -67,7 +67,7 @@ ENG_MAP = {
     'k250': 'K250',
     '303': 'B303',
     '808': 'D808',
-    '909': 'D808',
+    '909': 'D909',
     'fm': 'DX7',
     'va': 'VA',
     'sid': 'SID',
@@ -94,8 +94,6 @@ for s in SONGS:
             midi = 48 + (raw_midi - 1) * 2
         else:
             midi = max(21, min(108, raw_midi))
-        if s['id'] == 4 and bus == 4 and p_idx == 75:
-            p_idx = 77  # 078: WARM ROMANTIC CELLO for low cello sustain line in Fox Fanfare
         vel = max(1, min(127, int(round(min(1.0, max(0.01, float(e['vel']))) * 127.0))))
         # Compact tuple: [tOn, bus, midi, vel, dur, presetIdx] for K250,
         # or [tOn, bus, midi, vel, dur, engCode, patchOrParam] for synth engines

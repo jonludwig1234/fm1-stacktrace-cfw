@@ -807,18 +807,18 @@ const DEMO_META = [
   { id:3, name:'4. All-Bank Multi-Engine',    short:'1:41', bpm:116, durSec:100.5, notesCount:1654,
     busLabels:['DX7 FM','TB-303','TR-808','K250 ALL','VA POLY','TR-909','C64 SID','GRANULAR'],
     busEngines:['DX7','B303','D808','K250','VA','D808','SID','GRAN'],
-    busPresetIndices:[0, 36, 47, 0, 7, 48, 22, 29] },
-  { id:4, name:'5. 20th Century Fox Fanfare', short:'21s',  bpm:114, durSec:22.1,  notesCount:229,
-    busLabels:['SNARE/CYM','TUBA/TMP','—','VIOLINS','CELLOS','HRN/TBN','TRUMPETS','—'],
+    busPresetIndices:[0, 37, 47, 0, 7, 48, 29, 14] },
+  { id:4, name:'5. 20th Century Fox Fanfare', short:'21s',  bpm:114, durSec:21.9,  notesCount:365,
+    busLabels:['SNARE/CYM','TUBA','TIMPANI','STRINGS','CELLOS','HRN/TBN','TRUMPETS','BRASS FF'],
     busEngines:['K250','K250','K250','K250','K250','K250','K250','K250'],
-    busPresetIndices:[45, 19, 38, 7, 9, 15, 16, 7] }
+    busPresetIndices:[45, 19, 38, 7, 9, 15, 16, 20] }
 ];
 let FULL_DEMOS = null;
 let fullDemosPromise = null;
 function loadFullDemos() {
   if (FULL_DEMOS) return Promise.resolve(FULL_DEMOS);
   if (fullDemosPromise) return fullDemosPromise;
-  fullDemosPromise = fetch('k250_demos.json?v=5')
+  fullDemosPromise = fetch('k250_demos.json?v=6')
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(data => { FULL_DEMOS = data; return data; })
     .catch(err => { fullDemosPromise = null; throw err; });
@@ -1301,11 +1301,22 @@ function triggerK250Buffer(buf, opts, ctx) {
     postNode = bodyEq;
   }
   if (opts.rockDistFx) {
+    const preDrive = audioCtx.createGain();
+    preDrive.gain.setValueAtTime(0.65, now);
     const dist = audioCtx.createWaveShaper();
-    dist.curve = makeDriveCurve(72, 0);
+    dist.curve = makeDriveCurve(12, 0);
     dist.oversample = '2x';
-    postNode.connect(dist);
-    postNode = dist;
+    const cabFilt = audioCtx.createBiquadFilter();
+    cabFilt.type = 'lowpass';
+    cabFilt.frequency.setValueAtTime(3400, now);
+    cabFilt.Q.setValueAtTime(0.85, now);
+    const postTrim = audioCtx.createGain();
+    postTrim.gain.setValueAtTime(0.14, now);
+    postNode.connect(preDrive);
+    preDrive.connect(dist);
+    dist.connect(cabFilt);
+    cabFilt.connect(postTrim);
+    postNode = postTrim;
   }
   postNode.connect(gain);
 
@@ -1493,7 +1504,306 @@ function playNote(midi, dur = 0.45, vel = 0.8, trackOverride = null, latch = fal
     return;
   }
 
+  if (t.eng === 'VA') {
+    playVaSynth(midi, dur, vel, tIdx, latch);
+    return;
+  }
+  if (t.eng === 'SID') {
+    playSidSynth(midi, dur, vel, tIdx, latch);
+    return;
+  }
+  if (t.eng === 'GRAN') {
+    playGranularVoice(midi, dur, vel, tIdx, latch);
+    return;
+  }
+
   playSynthVoice(midi, dur, vel, tIdx, latch);
+}
+
+let demoBreakbeatBuf = null;
+let drum909NoiseBuf = null;
+function getDrum909NoiseBuf() {
+  if (drum909NoiseBuf && drum909NoiseBuf.sampleRate === audioCtx.sampleRate) return drum909NoiseBuf;
+  const len = Math.floor(audioCtx.sampleRate * 0.6);
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  drum909NoiseBuf = buf;
+  return buf;
+}
+
+function getDemoBreakbeatBuffer() {
+  if (demoBreakbeatBuf && demoBreakbeatBuf.sampleRate === audioCtx.sampleRate) return demoBreakbeatBuf;
+  const sr = audioCtx.sampleRate;
+  const barSec = (60 / 116) * 4;
+  const len = Math.floor(sr * barSec);
+  const buf = audioCtx.createBuffer(1, len, sr);
+  const data = buf.getChannelData(0);
+  const stepDur = barSec / 16;
+  for (let st = 0; st < 16; st++) {
+    const stStart = Math.floor(st * stepDur * sr);
+    const isKick = (st === 0 || st === 3 || st === 6 || st === 10 || st === 11);
+    const isSnare = (st === 4 || st === 12 || st === 7 || st === 9 || st === 15);
+    const ghost = (st === 7 || st === 9 || st === 15) ? 0.52 : 1.0;
+    const nSamples = Math.min(len - stStart, Math.floor(sr * 0.24));
+    for (let i = 0; i < nSamples; i++) {
+      const tt = i / sr;
+      let s = 0;
+      if (isKick) {
+        const f = 158 * Math.exp(-tt * 30) + 48;
+        s += Math.sin(2 * Math.PI * f * tt) * Math.exp(-tt * 11) * 1.05;
+      }
+      if (isSnare) {
+        const tone = Math.sin(2 * Math.PI * 198 * tt) * Math.exp(-tt * 20) * 0.52;
+        const noise = (Math.random() * 2 - 1) * Math.exp(-tt * 15) * 0.78;
+        s += (tone + noise) * ghost;
+      }
+      const hh = (Math.random() * 2 - 1) * Math.exp(-tt * (st % 2 === 0 ? 48 : 36)) * (st % 2 === 0 ? 0.30 : 0.22);
+      data[stStart + i] = Math.tanh(data[stStart + i] + s + hh) * 0.96;
+    }
+  }
+  demoBreakbeatBuf = buf;
+  return buf;
+}
+
+function connectEngineDest(node, tIdx, demoOpts, now) {
+  const destBus = (demoOpts && demoBus) ? demoBus : masterGain;
+  if (demoOpts && typeof demoOpts.busPan === 'number' && typeof audioCtx.createStereoPanner === 'function') {
+    const panner = audioCtx.createStereoPanner();
+    panner.pan.setValueAtTime(Math.max(-1, Math.min(1, demoOpts.busPan)), now);
+    node.connect(panner);
+    panner.connect(destBus);
+  } else {
+    node.connect(destBus);
+  }
+}
+
+function playVaSynth(midi, dur, vel, tIdx, latch, demoOpts = null) {
+  const t = TRACKS[tIdx] || TRACKS[0];
+  const now = (demoOpts && demoOpts.when && demoOpts.when > audioCtx.currentTime) ? demoOpts.when : audioCtx.currentTime;
+  const freq = 440 * Math.pow(2, (midi - 69) / 12);
+  const m = demoOpts ? [74, 38, 76, 42] : t.macros;
+  const osc1 = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const osc3 = audioCtx.createOscillator();
+  const sub = audioCtx.createOscillator();
+  osc1.type = 'sawtooth'; osc2.type = 'sawtooth'; osc3.type = 'sawtooth'; sub.type = 'sine';
+  osc1.frequency.setValueAtTime(freq, now);
+  osc2.frequency.setValueAtTime(freq, now);
+  osc3.frequency.setValueAtTime(freq, now);
+  sub.frequency.setValueAtTime(freq * 0.5, now);
+  const det = demoOpts ? 14 : (4 + (m[3] / 100) * 26);
+  osc1.detune.setValueAtTime(-det, now);
+  osc2.detune.setValueAtTime(det, now);
+  osc3.detune.setValueAtTime(det * 0.35, now);
+
+  const filt = audioCtx.createBiquadFilter();
+  filt.type = 'lowpass';
+  const cutNorm = (demoOpts && demoOpts.cutoffLock > 0) ? Math.max(0, Math.min(100, demoOpts.cutoffLock)) : m[0];
+  const cutoffHz = 180 * Math.pow(75, cutNorm / 100);
+  const envDec = demoOpts ? Math.max(0.24, Math.min(2.4, dur * 0.85)) : (0.12 + (m[2] / 100) * 1.4);
+  filt.frequency.setValueAtTime(Math.min(16000, cutoffHz * 1.45), now);
+  filt.frequency.exponentialRampToValueAtTime(Math.max(180, cutoffHz * 0.48), now + envDec);
+  filt.Q.setValueAtTime(demoOpts ? 2.6 : (0.9 + (m[1] / 100) * 10), now);
+
+  const subGain = audioCtx.createGain();
+  subGain.gain.setValueAtTime(0.32, now);
+  const amp = audioCtx.createGain();
+  const peakGain = Math.max(0.001, vel * (demoOpts ? 0.25 : 0.36) * (t.vol / 100));
+  const atk = demoOpts ? 0.012 : (0.008 + (state.env.a / 100) * 0.22);
+  const sus = Math.max(0.001, peakGain * (demoOpts ? 0.72 : (state.env.s / 100)));
+  const rel = demoOpts ? 0.16 : (0.08 + (state.env.r / 100) * 0.85);
+  amp.gain.setValueAtTime(0.0001, now);
+  amp.gain.linearRampToValueAtTime(peakGain, now + atk);
+  amp.gain.exponentialRampToValueAtTime(sus, now + atk + envDec);
+
+  if (!demoOpts) updateMasterFx();
+  osc1.connect(filt); osc2.connect(filt); osc3.connect(filt);
+  sub.connect(subGain); subGain.connect(filt);
+  filt.connect(amp);
+  connectEngineDest(amp, tIdx, demoOpts, now);
+  osc1.start(now); osc2.start(now); osc3.start(now); sub.start(now);
+  pulseTrack(tIdx, vel * (t.vol / 100));
+  if (latch) {
+    heldVoices.set(midi, { osc1, osc2, src: [osc1, osc2, osc3, sub], gain: amp, filter: filt, release(tR) {
+      amp.gain.cancelScheduledValues(tR); amp.gain.setValueAtTime(Math.max(0.0001, amp.gain.value), tR);
+      amp.gain.exponentialRampToValueAtTime(0.0001, tR + rel);
+      osc1.stop(tR + rel + 0.04); osc2.stop(tR + rel + 0.04); osc3.stop(tR + rel + 0.04); sub.stop(tR + rel + 0.04);
+    }});
+    const kEl = document.querySelector(`[data-midi="${midi}"]`);
+    if (kEl) kEl.classList.add('pressed');
+  } else {
+    const noteEnd = now + atk + Math.max(dur, 0.14);
+    amp.gain.setValueAtTime(sus, noteEnd);
+    amp.gain.exponentialRampToValueAtTime(0.0001, noteEnd + rel);
+    const stopAt = noteEnd + rel + 0.05;
+    osc1.stop(stopAt); osc2.stop(stopAt); osc3.stop(stopAt); sub.stop(stopAt);
+  }
+  document.getElementById('scopeVoiceInfo').textContent = `VA POLY · MIDI ${midi}`;
+}
+
+function playSidSynth(midi, dur, vel, tIdx, latch, demoOpts = null) {
+  const t = TRACKS[tIdx] || TRACKS[0];
+  const now = (demoOpts && demoOpts.when && demoOpts.when > audioCtx.currentTime) ? demoOpts.when : audioCtx.currentTime;
+  const m = demoOpts ? [74, 42, 48, 50] : t.macros;
+  const packed = (demoOpts && demoOpts.sidPacked) ? demoOpts.sidPacked : 0;
+  const arpIdx = demoOpts ? (packed & 3) : (m[3] >= 65 ? 3 : (m[3] >= 30 ? 1 : 0));
+  const arpTable = arpIdx === 1 ? [0, 4, 7] : (arpIdx === 2 ? [0, 3, 7] : (arpIdx === 3 ? [0, 12, 0] : [0]));
+  const cutNorm = (demoOpts && (packed >> 2) > 0) ? Math.min(100, packed >> 2) : m[0];
+
+  const osc = audioCtx.createOscillator();
+  osc.type = 'square';
+  const decDur = Math.max(0.16, dur);
+  const stepSec = 0.022;
+  const stepsPerNote = arpTable.length > 1 ? Math.max(3, Math.floor(decDur / stepSec)) : 1;
+  for (let s = 0; s < stepsPerNote; s++) {
+    const semi = arpTable[s % arpTable.length];
+    osc.frequency.setValueAtTime(440 * Math.pow(2, (midi + semi - 69) / 12), now + s * stepSec);
+  }
+
+  const filt = audioCtx.createBiquadFilter();
+  filt.type = 'lowpass';
+  filt.frequency.setValueAtTime(Math.min(14000, 250 * Math.pow(50, cutNorm / 100)), now);
+  filt.Q.setValueAtTime(demoOpts ? 3.8 : (1.2 + (m[1] / 100) * 10), now);
+
+  const amp = audioCtx.createGain();
+  const peakGain = Math.max(0.001, vel * (demoOpts ? 0.24 : 0.34) * (t.vol / 100));
+  const rel = 0.06;
+  amp.gain.setValueAtTime(0.0001, now);
+  amp.gain.linearRampToValueAtTime(peakGain, now + 0.004);
+  amp.gain.exponentialRampToValueAtTime(Math.max(0.001, peakGain * 0.55), now + decDur);
+  amp.gain.exponentialRampToValueAtTime(0.0001, now + decDur + rel);
+
+  if (!demoOpts) updateMasterFx();
+  osc.connect(filt); filt.connect(amp);
+  connectEngineDest(amp, tIdx, demoOpts, now);
+  osc.start(now);
+  if (!latch) {
+    osc.stop(now + decDur + rel + 0.04);
+  } else {
+    heldVoices.set(midi, { osc1: osc, gain: amp, filter: filt, release(tR) {
+      amp.gain.cancelScheduledValues(tR); amp.gain.setValueAtTime(Math.max(0.0001, amp.gain.value), tR);
+      amp.gain.exponentialRampToValueAtTime(0.0001, tR + 0.06);
+      osc.stop(tR + 0.08);
+    }});
+  }
+  pulseTrack(tIdx, vel * (t.vol / 100));
+  document.getElementById('scopeVoiceInfo').textContent = `C64 SID · MIDI ${midi}`;
+}
+
+function playGranularVoice(midi, dur, vel, tIdx, latch, demoOpts = null) {
+  const t = TRACKS[tIdx] || TRACKS[0];
+  const now = (demoOpts && demoOpts.when && demoOpts.when > audioCtx.currentTime) ? demoOpts.when : audioCtx.currentTime;
+  const buf = getDemoBreakbeatBuffer();
+  const isSliceMidi = Boolean(demoOpts && midi >= 48 && midi <= 62 && (midi - 48) % 2 === 0);
+  if (isSliceMidi) {
+    const slIdx = Math.round((midi - 48) / 2) % 8;
+    const slDur = buf.duration / 8;
+    const offset = slIdx * slDur;
+    const rate = 162 / 116;
+    const playLen = Math.max(0.14, Math.min(0.45, slDur / rate));
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.setValueAtTime(rate, now);
+    const amp = audioCtx.createGain();
+    const peak = Math.min(1.18, vel * 1.45 * (t.vol / 100));
+    amp.gain.setValueAtTime(0.001, now);
+    amp.gain.linearRampToValueAtTime(peak, now + 0.003);
+    amp.gain.setValueAtTime(peak, now + Math.max(0.04, playLen * 0.78));
+    amp.gain.exponentialRampToValueAtTime(0.001, now + playLen);
+    src.connect(amp);
+    connectEngineDest(amp, tIdx, demoOpts, now);
+    src.start(now, offset, playLen + 0.02);
+  } else {
+    const ratio = Math.pow(2, (midi - 60) / 12);
+    const nGrains = 4;
+    const grainSec = 0.095;
+    if (!demoOpts) updateMasterFx();
+    for (let g = 0; g < nGrains; g++) {
+      const gStart = now + g * 0.042;
+      const off = Math.min(buf.duration - grainSec - 0.02, ((g * 0.23) % 0.85) * buf.duration);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.setValueAtTime(Math.max(0.25, Math.min(4.0, ratio)), gStart);
+      const amp = audioCtx.createGain();
+      amp.gain.setValueAtTime(0.0001, gStart);
+      amp.gain.linearRampToValueAtTime(vel * 0.32 * (t.vol / 100), gStart + grainSec * 0.35);
+      amp.gain.exponentialRampToValueAtTime(0.0001, gStart + grainSec);
+      src.connect(amp);
+      connectEngineDest(amp, tIdx, demoOpts, gStart);
+      src.start(gStart, off, grainSec + 0.02);
+    }
+  }
+  pulseTrack(tIdx, vel * (t.vol / 100));
+  document.getElementById('scopeVoiceInfo').textContent = `GRANULAR · MIDI ${midi}`;
+}
+
+function play909Drum(midi, vel, tIdx, busPan = 0, when = 0) {
+  const now = (when && when > audioCtx.currentTime) ? when : audioCtx.currentTime;
+  const v = Math.max(0.1, Math.min(1.3, vel));
+  const demoOpts = { busPan, when: now };
+  if (midi === 35 || midi === 36) {
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(195, now);
+    osc.frequency.exponentialRampToValueAtTime(64, now + 0.025);
+    osc.frequency.exponentialRampToValueAtTime(49, now + 0.24);
+    const click = audioCtx.createOscillator();
+    click.type = 'triangle';
+    click.frequency.setValueAtTime(1450, now);
+    click.frequency.exponentialRampToValueAtTime(180, now + 0.008);
+    const cg = audioCtx.createGain();
+    cg.gain.setValueAtTime(v * 0.34, now);
+    cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.012);
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(v * 0.78, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.30);
+    osc.connect(gain); connectEngineDest(gain, tIdx, demoOpts, now);
+    click.connect(cg); connectEngineDest(cg, tIdx, demoOpts, now);
+    osc.start(now); osc.stop(now + 0.32);
+    click.start(now); click.stop(now + 0.018);
+  } else if (midi === 38 || midi === 40) {
+    const body = audioCtx.createOscillator();
+    body.type = 'triangle';
+    body.frequency.setValueAtTime(215, now);
+    body.frequency.exponentialRampToValueAtTime(135, now + 0.09);
+    const bg = audioCtx.createGain();
+    bg.gain.setValueAtTime(v * 0.46, now);
+    bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+    body.connect(bg); connectEngineDest(bg, tIdx, demoOpts, now);
+    body.start(now); body.stop(now + 0.16);
+    const nSrc = audioCtx.createBufferSource();
+    nSrc.buffer = getDrum909NoiseBuf();
+    const hp = audioCtx.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.setValueAtTime(1150, now);
+    const ng = audioCtx.createGain();
+    ng.gain.setValueAtTime(v * 0.56, now);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
+    nSrc.connect(hp); hp.connect(ng); connectEngineDest(ng, tIdx, demoOpts, now);
+    nSrc.start(now); nSrc.stop(now + 0.23);
+  } else if (midi === 42 || midi === 44 || midi === 46) {
+    const isOpen = midi === 46;
+    const dur = isOpen ? 0.36 : 0.055;
+    const nSrc = audioCtx.createBufferSource();
+    nSrc.buffer = getDrum909NoiseBuf();
+    const hp = audioCtx.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.setValueAtTime(6400, now);
+    const ng = audioCtx.createGain();
+    ng.gain.setValueAtTime(v * (isOpen ? 0.42 : 0.34), now);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    nSrc.connect(hp); hp.connect(ng); connectEngineDest(ng, tIdx, demoOpts, now);
+    nSrc.start(now); nSrc.stop(now + dur + 0.03);
+  } else {
+    const nSrc = audioCtx.createBufferSource();
+    nSrc.buffer = getDrum909NoiseBuf();
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.setValueAtTime(midi === 39 ? 1400 : 2800, now); bp.Q.setValueAtTime(2.2, now);
+    const ng = audioCtx.createGain();
+    ng.gain.setValueAtTime(v * 0.52, now);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+    nSrc.connect(bp); bp.connect(ng); connectEngineDest(ng, tIdx, demoOpts, now);
+    nSrc.start(now); nSrc.stop(now + 0.18);
+  }
 }
 
 function playSynthVoice(midi, dur, vel, tIdx, latch, waveOverride = null, engOverride = null, demoOpts = null) {
@@ -1517,7 +1827,10 @@ function playSynthVoice(midi, dur, vel, tIdx, latch, waveOverride = null, engOve
   osc2.detune.setValueAtTime((m[3] / 100) * 32, now);
 
   filter.type = 'lowpass';
-  const cutoffHz = (demoOpts && demoOpts.cutoffLock > 0) ? Math.min(18000, demoOpts.cutoffLock) : (180 * Math.pow(65, m[0] / 100));
+  const cutLockVal = (demoOpts && demoOpts.cutoffLock > 0)
+    ? (demoOpts.cutoffLock <= 100 ? (180 * Math.pow(75, demoOpts.cutoffLock / 100)) : Math.min(18000, demoOpts.cutoffLock))
+    : null;
+  const cutoffHz = cutLockVal !== null ? cutLockVal : (180 * Math.pow(65, m[0] / 100));
   const envDec = demoOpts ? (0.08 + (m[2] / 100) * 0.65) : (0.06 + ((state.env.d * 0.5 + m[2] * 0.5) / 100) * 0.9);
   filter.frequency.setValueAtTime(Math.min(18000, cutoffHz * 1.4), now);
   filter.frequency.exponentialRampToValueAtTime(Math.max(120, cutoffHz * 0.45), now + envDec);
@@ -1850,6 +2163,14 @@ function playDemoEvent(trk, midi, vel, dur, voice, extraIdx = 0, song = null, wh
     scheduledAudioTime = when;
     playFmSynth(midi, velNorm * busVol * (t.vol / 100), null, { patchIdx: extraIdx || 0 });
     scheduledAudioTime = 0;
+  } else if (voice === 'D909') {
+    play909Drum(midi, velNorm * busVol * (t.vol / 100) * 1.1, safeTrk, busPan, when);
+  } else if (voice === 'VA') {
+    playVaSynth(midi, dur, velNorm * busVol, safeTrk, false, { cutoffLock: extraIdx || 0, busPan, when });
+  } else if (voice === 'SID') {
+    playSidSynth(midi, dur, velNorm * busVol, safeTrk, false, { sidPacked: extraIdx || 0, busPan, when });
+  } else if (voice === 'GRAN') {
+    playGranularVoice(midi, dur, velNorm * busVol, safeTrk, false, { busPan, when });
   } else {
     playSynthVoice(midi, dur, velNorm * busVol, safeTrk, false, null, typeof voice === 'string' ? voice : 'VA', { cutoffLock: extraIdx || 0, busPan, when });
   }
