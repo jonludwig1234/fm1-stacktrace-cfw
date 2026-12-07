@@ -1,8 +1,8 @@
-# FM-1 Stack Trace CFW (Custom Firmware + 256-Preset Web Workstation)
+# FM-1 Stack Trace CFW (Custom Firmware + K250 Web Workstation)
 
 > **Launch the Live Web UI:** [**Open FM-1 Stack Trace Unified Studio (Web UI + 240×240 Hardware LCD Mirror)**](https://jonludwig1234.github.io/fm1-stacktrace-cfw/) — runs directly in your browser with Web Audio synthesis, zero install required.
 
-**Open-source Custom Firmware (`FM1_K250_STACKTRACE.fwsc`) for the M-VAVE FM-1 Groovebox / Synthesizer**, built on FM1 Open V14 with 4 new Q23 fixed-point DSP synthesis engines, a 128-step Pro Sequencer, Euclidean & 303 Acid generators, an 8-scene clip launcher, live Grit & Punch FX, a zero-flash-write sample slicer, MIDI CC Learn, 5 built-in MIDI-driven showcase demos, and a standalone 256-preset browser workstation.
+**Open-source Custom Firmware (`FM1_K250_STACKTRACE.fwsc`) for the M-VAVE FM-1 Groovebox / Synthesizer**, built on FM1 Open V14 with 4 new Q23 fixed-point DSP synthesis engines, a 128-step Pro Sequencer, Euclidean & 303 Acid generators, an 8-scene clip launcher, live Grit & Punch FX, a zero-flash-write sample slicer, MIDI CC Learn, 5 built-in MIDI-driven showcase demos, and a standalone K250 & multi-engine browser workstation.
 
 > **Safety First:** Always back up your Projects, Samples, and DX7 Voice Banks via the [M-VAVE FM-1 Workbench](https://open.m-vave.com/fm1-workbench) before flashing any custom firmware. You can return to stock V15 at any time using the official Workbench.
 
@@ -19,8 +19,8 @@
 | **Grit & Punch Live FX** | **Overdrive**, **Bitcrusher**, **4-Stage Phaser**, **Sidechain Pump**, plus **Punch FX** (`STUTTER`, `TAPE STOP`, `WASH HPF`, `HALF-TIME`, `BIT SCATTER`) and `FILL` hold |
 | **Zero-Flash-Write Slicer** | Slice any of the 8 flash sample slots into 2, 4, or 8 pads with custom start/end % — **no flash wear** |
 | **MIDI CC Learn & USB Audio** | Map external MIDI CCs to Cutoff, Reso, Decay, Morph, Drive, Crush, Phaser, Sidechain, Punch FX, Fill, and USB Monitor; live USB Audio RX/TX telemetry |
-| **5 Built-In Showcase Demos** | **Beethoven Orchestra (56s)**, **Jazz Big-Band All-Star (112s)**, **Stars & Stripes March (87s)**, **Multi-Genre & EDM/Rock Showcase (102s)**, and **20th Century Fanfare (23s)** — stored as compact LZ77-packed MIDI streams (`9.0 KB` total, zero embedded WAVs) |
-| **256-Preset Web Workstation** | Standalone `FM1_Web_Workstation.html` (on GitHub Releases) with 675 calibrated multi-samples, studio amp/cabinet IR DSP, 8-bus mixer, and `.WAV` / `.MID` export (plus FM-1 Workbench sources in [`web/`](web/)) |
+| **5 Built-In Showcase Demos** | **Beethoven Orchestra (56s)**, **Jazz Big-Band All-Star (112s)**, **Stars & Stripes March (87s)**, **Multi-Genre & EDM/Rock Showcase (102s)**, and **20th Century Fanfare (23s)** — stored as compact 24-PPQN MIDI streams in Flash (zero embedded WAVs) |
+| **Unified Web Workstation** | Standalone `FM1_Web_Workstation.html` (on GitHub Releases) with 53 curated Kurzweil K250 instruments (675 calibrated multi-samples), 7 live synth engines (`K250`, `DX7`, `VA`, `B303`, `D808`, `SID`, `GRAN`), 8-bus mixer, and 240×240 LCD mirror (plus FM-1 Workbench sources in [`web/`](web/)) |
 
 ---
 
@@ -51,7 +51,7 @@
 
 ## Walkthrough Video & UI Screenshots
 
-### Full 5m 59s Feature Walkthrough (All 4 Approved Demo Songs)
+### Feature Walkthrough Video
 
 https://github.com/jonludwig1234/fm1-stacktrace-cfw/releases/download/v1.0.0-stacktrace/FM1_K250_STACKTRACE_YOUTUBE_16x9.mp4
 
@@ -59,21 +59,21 @@ https://github.com/jonludwig1234/fm1-stacktrace-cfw/releases/download/v1.0.0-sta
 
 ### Workstation & CFW Screenshots
 
-| Workstation & 256-Preset Library | 8-Bus Concert Stage Mixer |
+| Unified Studio & 5 Demo Songs | 8-Bus Mixer & FX LCD Mirror |
 | :---: | :---: |
 | ![Workstation Overview](screenshots/01_workstation_overview.png) | ![8-Bus Stage Mixer](screenshots/03_8bus_stage_mixer.png) |
-| **256 Presets & Live Keybed** | **128-Step Pro SLOOP Sequencer** |
-| ![256 Presets Keybed](screenshots/02_256_presets_keybed.png) | ![128-Step Sequencer](screenshots/04_128step_sequencer.png) |
-| **DX7 / VA Poly / C64 SID Engines** | **Sample Slicer, Granular & Grit FX** |
-| ![DX7 VA SID Engines](screenshots/05_dx7_va_sid_engines.png) | ![Sample Slicer and Granular FX](screenshots/06_slicer_granular_fx.png) |
+| **53 Curated K250 Presets & Live Keybed** | **128-Step Pro Sequencer** |
+| ![53 K250 Presets Keybed](screenshots/02_k250_presets_keybed.png) | ![128-Step Sequencer](screenshots/04_128step_sequencer.png) |
+| **7 Live Synth Engines Selector** | **Grit & Punch FX + Hardware Inspector** |
+| ![DX7 VA SID Engines](screenshots/05_dx7_va_sid_engines.png) | ![Grit FX and Granular](screenshots/06_slicer_granular_fx.png) |
 
 ---
 
 ## Demo Songs & Walkthrough Videos
 
-All 5 mastered demo songs and both showcase videos are included directly in [`demos/`](demos/) and on the [Releases](../../releases/tag/v1.0.0-stacktrace) page:
+All 5 mastered 48 kHz demo WAVs are checked into [`demos/`](demos/) and packaged on the latest [`v1.1.0-stacktrace`](../../releases/tag/v1.1.0-stacktrace) release (walkthrough MP4 videos are hosted in [`demos/`](demos/) and on [`v1.0.0-stacktrace`](../../releases/tag/v1.0.0-stacktrace)):
 
-- [`demos/FM1_K250_STACKTRACE_YOUTUBE_16x9.mp4`](demos/FM1_K250_STACKTRACE_YOUTUBE_16x9.mp4) — Full 5m 59s 16:9 feature walkthrough covering all 4 demo songs
+- [`demos/FM1_K250_STACKTRACE_YOUTUBE_16x9.mp4`](demos/FM1_K250_STACKTRACE_YOUTUBE_16x9.mp4) — 5m 59s 16:9 feature walkthrough
 - [`demos/FM1_K250_STACKTRACE_SHORT_9x16.mp4`](demos/FM1_K250_STACKTRACE_SHORT_9x16.mp4) — 56s 9:16 vertical showcase
 - [`demos/FM1_K250_SONG1_ORCHESTRA_56s.wav`](demos/FM1_K250_SONG1_ORCHESTRA_56s.wav) — Beethoven Concerto No. 3 Orchestra (56s)
 - [`demos/FM1_K250_SONG2_JAZZ_112s.wav`](demos/FM1_K250_SONG2_JAZZ_112s.wav) — Jazz Big-Band All-Star (112s)
@@ -86,10 +86,10 @@ All 5 mastered demo songs and both showcase videos are included directly in [`de
 
 ## Standalone Web Workstation
 
-Download `FM1_Web_Workstation.html` from [GitHub Releases](../../releases) and open it in any modern Chromium/Firefox/Safari browser (no server or install required), or build the FM-1 browser workbench from [`web/`](web/) via `build.bat --web`, to:
-- Audition all **256 workstation presets** across 8 synthesis/sampling engines.
-- Play all **5 Showcase Demo Songs** live through the 8-bus mixer and record lossless 16-bit `.WAV` masters.
-- Sync with physical FM-1 hardware over WebMIDI (`0xF8` clock & DX7 `.SYX` transfer).
+Download `FM1_Web_Workstation.html` from [GitHub Releases](../../releases/latest) and open it directly in any modern Chromium/Firefox/Safari browser (self-contained offline HTML, no local server required), or bundle a fresh standalone build via `python3 tools/build_standalone_web.py`:
+- Audition all **53 curated Kurzweil K250 sampled instruments** (675 multi-samples) alongside **7 live synth engines** (`K250`, `DX7`, `VA`, `B303`, `D808`, `SID`, `GRAN`).
+- Play all **5 Showcase Demo Songs** live across the 8-bus studio mixer with per-track macros, 128-step sequencer, and live Grit & Punch FX.
+- Preview the live **240×240 Hardware LCD Mirror** synchronously across `HOME`, `SEQ`, `FX`, and `EDIT` views.
 
 ---
 

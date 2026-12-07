@@ -1,0 +1,64 @@
+name: Host Tests & Web Studio CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  c-host-suites:
+    name: C Sanitizer & UI Preview Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run CFW sequencer/presets/samples tests (ASan+UBSan)
+        run: |
+          gcc -std=c11 -O2 -Wall -Werror -fsanitize=address,undefined \
+            -Iapp -Iapp/synth -Isdk/include \
+            tests/test_cfw_fixes.c app/presets.c app/samples.c -o /tmp/test_cfw_fixes -lm
+          /tmp/test_cfw_fixes
+
+      - name: Run NOR flash storage fault-injection tests (ASan+UBSan)
+        run: |
+          gcc -std=c11 -O2 -Wall -Werror -fsanitize=address,undefined \
+            -Iapp -Iapp/synth -Isdk/include \
+            tests/test_storage_faults.c app/project.c app/fm_library.c -o /tmp/test_storage_faults -lm
+          /tmp/test_storage_faults
+
+      - name: Run 240x240 LCD UI redesign tests (ASan+UBSan)
+        run: |
+          gcc -std=c11 -O2 -Wall -Wno-attributes -DFM1_HOST_TEST -fsanitize=address,undefined \
+            -Iapp -Iapp/synth -Isdk/include \
+            tests/test_ui_redesign.c -o /tmp/test_ui_redesign -lm
+          /tmp/test_ui_redesign
+
+  web-studio-audit:
+    name: Mirror Check, Standalone Bundle & Headless Chrome UI Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify docs/index.html and web/stacktrace_ui_prototype.html are synced
+        run: diff -u docs/index.html web/stacktrace_ui_prototype.html
+
+      - name: Verify Chrome availability
+        run: which google-chrome && google-chrome --version
+
+      - name: Audit docs/ Web Studio UI across desktop and mobile viewports
+        run: |
+          python3 -m http.server 18940 --directory docs >/tmp/http.log 2>&1 &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true" EXIT
+          sleep 1
+          node tests/audit_web_ui.mjs http://127.0.0.1:18940/ /tmp/ui_audit_shots
+
+      - name: Build and verify standalone offline FM1_Web_Workstation.html over file://
+        run: |
+          python3 tools/build_standalone_web.py -o /tmp/FM1_Web_Workstation.html
+          node tests/audit_web_ui.mjs file:///tmp/FM1_Web_Workstation.html /tmp/ui_audit_standalone
