@@ -5,21 +5,24 @@ import struct
 import hashlib
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-_tc_root = os.environ.get('FM1_PI32_TOOLCHAIN', os.path.join(ROOT, '..', 'jieli_pi32'))
-TOOLCHAIN_BIN = _tc_root if os.path.basename(_tc_root) == 'bin' else os.path.join(_tc_root, 'bin')
-OBJCOPY = os.path.join(TOOLCHAIN_BIN, 'llvm-objcopy.exe')
+_default_tc = '/opt/jieli/pi32v2' if os.path.isdir('/opt/jieli/pi32v2') else os.path.join(ROOT, '..', 'jieli_pi32')
+_tc_root = os.environ.get('FM1_PI32_TOOLCHAIN', _default_tc)
+TOOLCHAIN_BIN = _tc_root if (os.path.isfile(os.path.join(_tc_root, 'objcopy')) or os.path.isfile(os.path.join(_tc_root, 'llvm-objcopy.exe')) or os.path.basename(_tc_root) == 'bin') else os.path.join(_tc_root, 'bin')
+NATIVE_LINUX = os.path.isfile(os.path.join(TOOLCHAIN_BIN, 'objcopy'))
+OBJCOPY = os.path.join(TOOLCHAIN_BIN, 'objcopy' if NATIVE_LINUX else 'llvm-objcopy.exe')
 if not os.path.isfile(OBJCOPY):
-    sys.exit(f"JieLi PI32v2 llvm-objcopy.exe not found at {OBJCOPY}. Set FM1_PI32_TOOLCHAIN.")
+    sys.exit(f"JieLi PI32v2 objcopy not found at {OBJCOPY}. Set FM1_PI32_TOOLCHAIN.")
 BUILD_DIR = os.path.join(ROOT, 'build/dx7')
 GEN_DIR = os.path.join(BUILD_DIR, 'generated')
 SDK_DIR = os.path.join(ROOT, 'sdk')
 PACK_DIR = os.path.join(SDK_DIR, 'tools/pack')
 ELF = os.path.join(BUILD_DIR, 'sdk.elf')
 
-def run_wine(cmd, cwd=BUILD_DIR):
-    full_cmd = ['wine'] + cmd
+def run_tool(cmd, cwd=BUILD_DIR):
+    full_cmd = cmd if NATIVE_LINUX else (['wine'] + cmd)
     env = os.environ.copy()
-    env['WINEDEBUG'] = '-all'
+    if not NATIVE_LINUX:
+        env['WINEDEBUG'] = '-all'
     res = subprocess.run(full_cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
     if res.returncode != 0:
         print(f"Error: {res.stderr.decode('latin1', errors='replace')}")
@@ -30,7 +33,7 @@ sections = ['text', 'data', 'ram0_data', 'cache_ram_data']
 combined = bytearray()
 for sec in sections:
     out_bin = os.path.join(GEN_DIR, f"{sec}.bin")
-    run_wine([OBJCOPY, '-O', 'binary', '-j', f".{sec}", ELF, out_bin])
+    run_tool([OBJCOPY, '-O', 'binary', '-j', f".{sec}", ELF, out_bin])
     with open(out_bin, 'rb') as f:
         data = f.read()
         print(f"Section .{sec}: {len(data)} bytes")

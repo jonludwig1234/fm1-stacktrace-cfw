@@ -29,5 +29,9 @@ id_ed25519
 /fm1-open-publish.md
 /.codex-sinco/
 
+# Python bytecode caches
+__pycache__/
+*.pyc
+
 # Local K250 reference manuals & ROM staging (untracked)
 firmware_ref/

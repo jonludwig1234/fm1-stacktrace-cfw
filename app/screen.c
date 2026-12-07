@@ -66,8 +66,8 @@ static __attribute__((noinline)) void paint_fill(unsigned x, unsigned y, unsigne
         for (unsigned col = x; col < right; ++col)
             paint_pixels[(row - paint_top) * (paint_end - paint_x) + col - paint_x] = color;
 }
-static void paint_avatar_rle(unsigned x, unsigned y, unsigned w, unsigned h,
-                             const uint8_t *rle, unsigned rle_bytes)
+static __attribute__((noinline)) void paint_avatar_rle(unsigned x, unsigned y, unsigned w, unsigned h,
+                                                       const uint8_t *rle, unsigned rle_bytes)
 {
     if (!w || !h || x >= FM1_SCREEN_WIDTH || y >= FM1_SCREEN_HEIGHT || !rle) return;
     if (!paint_rendering) { paint_mark(x, y, w, h); return; }
@@ -177,7 +177,7 @@ static const char *const actions[] = {"STEP DETAILS", "RHYTHM / RECORD", "COPY S
     "CFW: SCENE LAUNCHER", "CFW: GRIT / PUNCH / USB", "CFW: TOGGLE 128-STEP"};
 enum { ACTION_COUNT = sizeof actions / sizeof actions[0] };
 static unsigned cfw_tab, cfw_gen_mode, cfw_euc_pulses = 5, cfw_euc_steps = 16, cfw_euc_rot;
-static unsigned cfw_acid_scale, cfw_acid_dens = 65, cfw_acid_seed = 1, cfw_scene_cur, cfw_learn_cur = 1, cfw_demo_sel;
+static unsigned cfw_acid_scale, cfw_acid_dens = 65, cfw_scene_cur, cfw_learn_cur = 1, cfw_demo_sel;
 static unsigned source_preview, action, action_confirm, tone_clip_ready;
 static struct groove_preset tone_clip;
 static uint32_t midi_seen[8], midi_until[8];
@@ -1417,9 +1417,9 @@ static __attribute__((noinline)) void edit_page_draw(unsigned visible)
             for (unsigned i = 0; i < 4; ++i) sig = sig * 33U + cfw_dsp_param_get(track, i);
             sig = sig * 33U + cfw_euc_pulses + (cfw_euc_steps << 6) + (cfw_euc_rot << 12);
             sig = sig * 33U + cfw_acid_dens + (cfw_acid_scale << 4) + (selected_note << 8);
-            struct cfw_slicer_cfg sl; cfw_slicer_get(&sl);
+            struct cfw_slicer_cfg sl = {0}; cfw_slicer_get(&sl);
             sig = sig * 33U + sl.slot + (sl.slices << 4) + (sl.start_pct << 8) + (sl.end_pct << 16);
-            for (unsigned i = 0; i < CFW_SCENES; ++i) { struct cfw_scene sc; cfw_scene_info(i, &sc); sig = sig * 33U + sc.used + (sc.mute_mask << 2); }
+            for (unsigned i = 0; i < CFW_SCENES; ++i) { struct cfw_scene sc = {0}; cfw_scene_info(i, &sc); sig = sig * 33U + sc.used + (sc.mute_mask << 2); }
             sig = sig * 33U + cfw_learn_armed_target() + (unsigned)(cfw_learn_get_cc(cfw_learn_cur) + 2);
         }
         if (cache->middle_cache == sig) return;
@@ -2099,11 +2099,11 @@ void groove_screen_init(void)
     ble_result = source_result = 0;
     ble_forget = ble_stage = ble_seconds = 0;
     ble_stage_since = fm1_millis();
-    struct fm1_engine_stats health;
+    struct fm1_engine_stats health = {0};
     fm1_engine_stats_read(&health);
     health_output = groove_midi_dropped();
     health_at = fm1_millis(); health_underruns = health.underruns; health_dropped = health.midi_dropped;
-    struct fm1_audio_stats dma;
+    struct fm1_audio_stats dma = {0};
     fm1_audio_stats_read(&dma);
     health_dma = dma.overruns; health_adapted = 0;
     project_result = 0;
@@ -3093,11 +3093,11 @@ void groove_screen_control(void)
         notice_until = now + 1200U;
     }
     if (now - health_at >= 500U) {
-        struct fm1_engine_stats health;
+        struct fm1_engine_stats health = {0};
         fm1_engine_stats_read(&health);
-        struct fm1_render_stats audio;
+        struct fm1_render_stats audio = {0};
         groove_audio_stats(&audio);
-        struct fm1_audio_stats dma;
+        struct fm1_audio_stats dma = {0};
         fm1_audio_stats_read(&dma);
         unsigned adapted = audio.adapted;
         if (health.underruns != health_underruns || dma.overruns != health_dma) {

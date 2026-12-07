@@ -44,7 +44,7 @@ static struct cfw_demo_voice demo_voices[DEMO_MAX_ACTIVE];
 static uint8_t demo_unpacked[CFW_DEMO_MAX_BYTES];
 static uint8_t demo_active, demo_song_id;
 static uint16_t demo_pos, demo_raw_len;
-static uint32_t demo_start_ms, demo_next_ms, demo_elapsed_s;
+static uint32_t demo_start_ms, demo_next_ticks, demo_elapsed_s;
 
 static void demo_lz77_unpack(const uint8_t *src, unsigned src_len, uint8_t *dst, unsigned dst_cap)
 {
@@ -583,29 +583,35 @@ void cfw_seq_control_poll(void)
             }
         }
 
+        static const uint8_t demo_vel_tbl[4] = {48U, 72U, 98U, 122U};
+        static const uint8_t demo_dur_ticks[16] = {1U, 2U, 3U, 4U, 6U, 8U, 10U, 12U, 16U, 20U, 24U, 32U, 40U, 48U, 64U, 96U};
+        uint32_t song_bpm = desc->bpm ? (uint32_t)desc->bpm : 120U;
         unsigned burst = 0U;
-        while ((unsigned)demo_pos + 5U <= (unsigned)demo_raw_len && burst < 32U) {
+        while ((unsigned)demo_pos + 3U <= (unsigned)demo_raw_len && burst < 32U) {
             const uint8_t *ev = demo_unpacked + demo_pos;
-            uint8_t b0 = ev[0], b1 = ev[1], b2 = ev[2], b3 = ev[3], b4 = ev[4];
-            if ((b1 & 0x7FU) == 0U) {
-                uint32_t w = (uint32_t)b0 | ((uint32_t)b2 << 8) | ((uint32_t)b3 << 16);
-                uint32_t t = demo_next_ms + w;
-                if (elapsed < t) break;
-                demo_next_ms = t;
-                demo_pos += 5U;
+            uint8_t b0 = ev[0], b1 = ev[1], b2 = ev[2];
+            if (b0 == 255U) {
+                uint32_t w = ((uint32_t)b1 << 8) | (uint32_t)b2;
+                uint32_t next_tk = demo_next_ticks + w;
+                uint32_t t_ms = (next_tk * 2500U) / song_bpm;
+                if (elapsed < t_ms) break;
+                demo_next_ticks = next_tk;
+                demo_pos += 3U;
                 continue;
             }
-            uint32_t t = demo_next_ms + (uint32_t)b0;
-            if (elapsed < t) break;
-            demo_next_ms = t;
-            demo_pos += 5U;
+            uint32_t next_tk = demo_next_ticks + (uint32_t)b0;
+            uint32_t t_ms = (next_tk * 2500U) / song_bpm;
+            if (elapsed < t_ms) break;
+            demo_next_ticks = next_tk;
+            demo_pos += 3U;
 
+            uint8_t trk = (uint8_t)(((b1 >> 7) & 1U) | (((b2 >> 6) & 3U) << 1));
             uint8_t midi = b1 & 0x7FU;
-            uint8_t vel = b2 & 0x7FU;
-            if (!vel) vel = 1U;
-            uint8_t trk = b4 & 7U;
-            uint32_t dur_ms = (uint32_t)b3 | ((uint32_t)((b4 >> 3) & 31U) << 8);
-            if (!dur_ms) dur_ms = 1U;
+            uint8_t vel = demo_vel_tbl[(b2 >> 4) & 3U];
+            uint32_t dur_tk = (uint32_t)demo_dur_ticks[b2 & 15U];
+            uint32_t dur_ms = (dur_tk * 2500U) / song_bpm;
+            if (dur_ms < 20U) dur_ms = 20U;
+            if (!midi) continue;
 
             int free_slot = -1;
             unsigned oldest_idx = 0U;
@@ -632,7 +638,7 @@ void cfw_seq_control_poll(void)
             ++burst;
         }
 
-        if ((unsigned)demo_pos + 5U > (unsigned)demo_raw_len) {
+        if ((unsigned)demo_pos + 3U > (unsigned)demo_raw_len) {
             unsigned still_on = 0U;
             for (unsigned i = 0; i < DEMO_MAX_ACTIVE; ++i)
                 if (demo_voices[i].active) { still_on = 1U; break; }
@@ -659,7 +665,7 @@ int cfw_demo_start(unsigned id)
     demo_lz77_unpack(desc->lz_stream, desc->lz_bytes, demo_unpacked, demo_raw_len);
     demo_song_id = (uint8_t)id;
     demo_pos = 0U;
-    demo_next_ms = 0U;
+    demo_next_ticks = 0U;
     demo_start_ms = fm1_millis();
     demo_elapsed_s = 0U;
     demo_active = 1U;

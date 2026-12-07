@@ -45,8 +45,8 @@ static void ui_progress_bar(unsigned x, unsigned y, unsigned w, unsigned h,
     if (fill) paint_fill(x, y, fill, h, fg);
 }
 
-static void ui_tab_bar(unsigned y, const char *const *labels, unsigned count,
-                       unsigned active, uint16_t accent)
+static inline void ui_tab_bar(unsigned y, const char *const *labels, unsigned count,
+                              unsigned active, uint16_t accent)
 {
     if (!labels || !count) return;
     if (paint_rendering && (y >= paint_top + PAINT_ROWS || y + 16U <= paint_top)) return;

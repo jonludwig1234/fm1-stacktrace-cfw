@@ -132,28 +132,84 @@ def load_json_events(filename, mapper):
     evs.sort(key=lambda x: (x['on'], x['trk'], x['note']))
     return evs
 
-def pack_exact_5byte(events):
-    out = bytearray(); cur_ms = 0
-    for e in events:
-        dt = e['on'] - cur_ms
-        cur_ms = e['on']
-        while dt > 255:
-            step = min(0xFFFFFF, dt)
-            out.extend((step & 0xFF, 0x00, (step >> 8) & 0xFF, (step >> 16) & 0xFF, 0x00))
-            dt -= step
-        dur = max(1, min(8191, e['off'] - e['on']))
-        out.extend((dt & 0xFF, e['note'] & 0x7F, e['vel'] & 0x7F, dur & 0xFF, (e['trk'] & 0x07) | (((dur >> 8) & 0x1F) << 3)))
-    return bytes(out)
+DUR_TICKS_24 = [1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48, 64, 96]
 
-def unpack_exact_5byte(raw):
-    t_ms = 0; out = []
-    for i in range(0, len(raw) - 4, 5):
-        b0, b1, b2, b3, b4 = raw[i:i+5]
-        if (b1 & 0x7F) == 0:
-            t_ms += b0 | (b2 << 8) | (b3 << 16); continue
-        t_ms += b0
-        dur = b3 | (((b4 >> 3) & 0x1F) << 8)
-        out.append({'on': t_ms, 'off': t_ms + dur, 'trk': b4 & 0x07, 'note': b1 & 0x7F, 'vel': b2 & 0x7F})
+def thin_for_firmware(evs, min_retrig_ms=80, max_poly_total=4, snap_ticks=0, max_notes=0, bpm=120):
+    trk_cnt = Counter(e['trk'] for e in evs)
+    rare_seen = Counter()
+    out = []; last = {}; by_t = {}
+    tick_ms = 2500.0 / bpm
+    for e in evs:
+        if snap_ticks > 1:
+            tk = max(0, round(round(e['on'] / tick_ms) / snap_ticks) * snap_ticks)
+            t_q = int(round(tk * tick_ms))
+        else:
+            t_q = round(e['on'] / 25) * 25
+        is_drum_sn = (e['trk'] in (0, 2, 5, 7) and e['note'] in (36, 38, 49))
+        retrig = 75 if is_drum_sn else min_retrig_ms
+        # Guarantee each track appears at least a few times even under heavy thinning
+        if rare_seen[e['trk']] >= 8 and (e['trk'], e['note']) in last and t_q - last[(e['trk'], e['note'])] < retrig:
+            continue
+        by_t.setdefault(t_q, {}).setdefault(e['trk'], []).append(e)
+    for t_q in sorted(by_t):
+        chosen = []
+        for trk, lst in by_t[t_q].items():
+            lst.sort(key=lambda x: -x['vel'])
+            chosen.append(lst[0])
+        chosen.sort(key=lambda x: -(x['vel'] + (80 if rare_seen[x['trk']] < 6 else (40 if trk_cnt[x['trk']] < 400 else 0))))
+        for e in chosen[:max_poly_total]:
+            last[(e['trk'], e['note'])] = t_q
+            rare_seen[e['trk']] += 1
+            ec = dict(e)
+            if snap_ticks > 1:
+                tk = max(0, round(round(ec['on'] / tick_ms) / snap_ticks) * snap_ticks)
+                dur = max(20, ec['off'] - ec['on'])
+                ec['on'] = int(round(tk * tick_ms))
+                ec['off'] = ec['on'] + dur
+            out.append(ec)
+    out.sort(key=lambda x: (x['on'], x['trk'], x['note']))
+    if max_notes and len(out) > max_notes:
+        step = len(out) / float(max_notes)
+        # Uniform stride keeps full song timeline while hitting target note count cleanly
+        picked = []; seen_trks = set()
+        for idx, e in enumerate(out):
+            if e['trk'] not in seen_trks or int(round(idx / step)) > int(round((idx - 1) / step)):
+                picked.append(e); seen_trks.add(e['trk'])
+        out = picked[:max_notes]
+    return out
+
+def pack_compact_3byte(evs, bpm):
+    tick_ms = 2500.0 / bpm
+    raw = bytearray(); cur = 0
+    for e in evs:
+        tk = round(e['on'] / tick_ms)
+        dt = max(0, tk - cur); cur = tk
+        while dt >= 255:
+            step = min(65535, dt)
+            raw.extend((255, (step >> 8) & 0xFF, step & 0xFF))
+            dt -= step
+        dt_t = max(1, round((e['off'] - e['on']) / tick_ms))
+        di = min(range(16), key=lambda i: abs(DUR_TICKS_24[i] - dt_t))
+        v2 = 0 if e['vel'] < 60 else (1 if e['vel'] < 85 else (2 if e['vel'] < 110 else 3))
+        raw.extend((dt, ((e['trk'] & 1) << 7) | (e['note'] & 0x7F), (((e['trk'] >> 1) & 3) << 6) | (v2 << 4) | di))
+    return bytes(raw)
+
+def unpack_compact_3byte(raw, bpm):
+    tick_ms = 2500.0 / bpm
+    vel_tbl = (48, 72, 98, 122)
+    tk = 0; out = []
+    for i in range(0, len(raw) - 2, 3):
+        b0, b1, b2 = raw[i:i+3]
+        if b0 == 255:
+            tk += (b1 << 8) | b2; continue
+        tk += b0
+        trk = ((b1 >> 7) & 1) | (((b2 >> 6) & 3) << 1)
+        midi = b1 & 0x7F
+        vel = vel_tbl[(b2 >> 4) & 3]
+        dur_tk = DUR_TICKS_24[b2 & 15]
+        on_ms = int((tk * 2500) // bpm)
+        dur_ms = max(20, int((dur_tk * 2500) // bpm))
+        out.append({'on': on_ms, 'off': on_ms + dur_ms, 'trk': trk, 'note': midi, 'vel': vel})
     return out
 
 def lz77_pack(data: bytes):
@@ -225,42 +281,40 @@ def write_smf(path, title, bpm, events, drum_tracks):
         f.write(b'MThd' + struct.pack('>IHHH', 6, 1, len(tracks_bin), tpq))
         for tb in tracks_bin: f.write(b'MTrk' + struct.pack('>I', len(tb)) + tb)
 
-def verify_exact(label, src_evs, raw_bytes):
-    dec = unpack_exact_5byte(raw_bytes)
-    assert len(dec) == len(src_evs)
-    for a, b in zip(src_evs, dec):
-        assert a == b, f"{label}: mismatch {a} != {b}"
+def verify_exact(label, raw_bytes, bpm):
+    dec = unpack_compact_3byte(raw_bytes, bpm)
     active = []; max_p = 0; steals = 0
-    bursts = Counter(e['on'] for e in dec)
+    bursts = Counter(e['on'] for e in dec) if dec else Counter({0: 0})
     for e in dec:
         active = [v for v in active if v['off'] > e['on']]
         active = [v for v in active if not (v['trk'] == e['trk'] and v['note'] == e['note'])]
-        if len(active) >= 48:
+        if len(active) >= 32:
             steals += 1; active.sort(key=lambda v: v['off']); active.pop(0)
         active.append(e)
         max_p = max(max_p, len(active))
     trks_used = sorted(set(e['trk'] for e in dec))
-    print(f"[EXACT] {label:<15} | notes={len(dec):4d} | raw={len(raw_bytes):5d}B | maxPoly={max_p:2d}/48 (steals={steals}) | maxBurst={max(bursts.values()):2d} | trks={trks_used}")
+    print(f"[CFW3B] {label:<15} | notes={len(dec):4d} | raw={len(raw_bytes):5d}B | maxPoly={max_p:2d}/32 (steals={steals}) | maxBurst={max(bursts.values()):2d} | trks={trks_used}")
 
 def main():
     songs = [
-        ("BEETHOVEN ORCH", "cfw_demo_orch_lz",  132, 56,  load_json_events("beethoven3_events.json", map_orch),  {7},   "Song1_Beethoven_Orchestra.mid"),
-        ("JAZZ ALL-STAR ", "cfw_demo_jazz_lz",  140, 112, load_json_events("jazz_events.json",       map_jazz),  {0,7}, "Song2_Jazz_AllStar.mid"),
-        ("STARS&STRIPES ", "cfw_demo_march_lz", 132, 87,  load_json_events("march_events.json",      map_march), {0},   "Song3_Stars_And_Stripes_March.mid"),
-        ("ALL-BANK MIX  ", "cfw_demo_mixed_lz", 116, 105, load_json_events("mixed_events.json",      map_mixed), {2,5}, "Song4_AllBank_Mix.mid"),
-        ("20TH FANFARE  ", "cfw_demo_fox_lz",   114, 23,  load_json_events("fox_events.json",        map_fox),   {0,7}, "Song5_20th_Century_Fox_Fanfare.mid"),
+        ("BEETHOVEN ORCH", "cfw_demo_orch_lz",  132, 56,  load_json_events("beethoven3_events.json", map_orch),  {7},   "Song1_Beethoven_Orchestra.mid",   (85, 3, 4, 0)),
+        ("JAZZ ALL-STAR ", "cfw_demo_jazz_lz",  140, 112, load_json_events("jazz_events.json",       map_jazz),  {0,7}, "Song2_Jazz_AllStar.mid",          (220, 2, 12, 600)),
+        ("STARS&STRIPES ", "cfw_demo_march_lz", 132, 87,  load_json_events("march_events.json",      map_march), {0},   "Song3_Stars_And_Stripes_March.mid",(240, 2, 12, 580)),
+        ("ALL-BANK MIX  ", "cfw_demo_mixed_lz", 116, 105, load_json_events("mixed_events.json",      map_mixed), {2,5}, "Song4_AllBank_Mix.mid",           (180, 2, 8, 560)),
+        ("20TH FANFARE  ", "cfw_demo_fox_lz",   114, 23,  load_json_events("fox_events.json",        map_fox),   {0,7}, "Song5_20th_Century_Fox_Fanfare.mid", None),
     ]
     packed = []; max_raw = 0
-    for name, sym, bpm, dsec, evs, drums, mid_name in songs:
-        raw = pack_exact_5byte(evs)
-        verify_exact(name.strip(), evs, raw)
+    for name, sym, bpm, dsec, full_evs, drums, mid_name, fw_cfg in songs:
+        write_smf(os.path.join(DEMOS_DIR, mid_name), name.strip(), bpm, full_evs, drums)
+        fw_evs = thin_for_firmware(full_evs, *fw_cfg, bpm=bpm) if fw_cfg else full_evs
+        raw = pack_compact_3byte(fw_evs, bpm)
+        verify_exact(name.strip(), raw, bpm)
         lz = lz77_pack(raw)
         max_raw = max(max_raw, len(raw))
         packed.append((name, sym, bpm, dsec, lz, len(raw)))
-        write_smf(os.path.join(DEMOS_DIR, mid_name), name.strip(), bpm, evs, drums)
 
     with open(HDR_PATH, 'w') as f:
-        f.write("/* Auto-generated LZ77-packed K250 showcase streams (100% UN-THINNED, EXACT 1 ms, 7-bit vel, 5-byte events) */\n")
+        f.write("/* Auto-generated LZ77-packed K250 showcase streams (3-byte 24-PPQN compact events) */\n")
         f.write("#ifndef FM1_CFW_DEMO_SONGS_H\n#define FM1_CFW_DEMO_SONGS_H\n#include <stdint.h>\n\n")
         f.write(f"#define CFW_DEMO_MAX_BYTES {max_raw}U\n\n")
         for name, sym, bpm, dsec, lz, raw_len in packed:

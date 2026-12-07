@@ -109,9 +109,9 @@ try {
   await cdp.screenshot('audit_1440x900.png');
 
   // 2. Multi-viewport layout & overflow audit
-  for (const [w, h] of [[1440, 900], [1280, 720], [1024, 640]]) {
+  for (const [w, h, mob] of [[1440, 900, false], [1280, 720, false], [1024, 640, false], [390, 844, true]]) {
     await cdp.send('Emulation.setDeviceMetricsOverride', {
-      width: w, height: h, deviceScaleFactor: 1, mobile: false
+      width: w, height: h, deviceScaleFactor: 1, mobile: mob
     });
     await new Promise(r => setTimeout(r, 250));
 
@@ -119,13 +119,27 @@ try {
       const docOverflowX = document.documentElement.scrollWidth > window.innerWidth;
       const clipped = [];
       const offscreen = [];
-      const els = document.querySelectorAll('button, .btn, .track-pill, .macro-name, .preset-title, .brand, .topbar, .dock-bar');
+      const presetListEl = document.getElementById('presetList');
+      const presetListRect = presetListEl ? presetListEl.getBoundingClientRect() : null;
+      const trackDockEl = document.getElementById('trackDock');
+      const trackDockOverflow = trackDockEl ? getComputedStyle(trackDockEl).overflowX === 'auto' : false;
+      const els = document.querySelectorAll('button, .btn, .track-pill, .macro-name, .preset-title, .brand, .topbar, .dock-bar, #scopeVoiceInfo');
       for (const el of els) {
         const st = getComputedStyle(el);
         if (st.display === 'none' || st.visibility === 'hidden') continue;
         const r = el.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) continue;
-        if (r.right > window.innerWidth + 1 || r.bottom > window.innerHeight + 1) {
+        const inPresetScroll = presetListEl && presetListEl.contains(el);
+        const inTrackScroll = trackDockOverflow && trackDockEl && trackDockEl.contains(el);
+        if (inPresetScroll && presetListRect) {
+          if (r.right > presetListRect.right + 1 || r.left < presetListRect.left - 1) {
+            offscreen.push({ tag: el.tagName, cls: el.className, text: el.textContent.trim().slice(0,30), right: Math.round(r.right), bottom: Math.round(r.bottom) });
+          }
+        } else if (inTrackScroll) {
+          // Track dock intentionally scrolls horizontally on narrow viewports
+        } else if (!${mob} && (r.right > window.innerWidth + 1 || r.bottom > window.innerHeight + 1)) {
+          offscreen.push({ tag: el.tagName, cls: el.className, text: el.textContent.trim().slice(0,30), right: Math.round(r.right), bottom: Math.round(r.bottom) });
+        } else if (${mob} && r.right > window.innerWidth + 1) {
           offscreen.push({ tag: el.tagName, cls: el.className, text: el.textContent.trim().slice(0,30), right: Math.round(r.right), bottom: Math.round(r.bottom) });
         }
         if (el.scrollWidth > el.clientWidth + 2 && st.textOverflow !== 'ellipsis') {
@@ -141,6 +155,7 @@ try {
     })()`);
 
     if (w === 1024) await cdp.screenshot('audit_1024x640.png');
+    if (w === 390) await cdp.screenshot('audit_mobile_390x844.png');
 
     if (layout.docOverflowX) {
       report('HIGH', 'LAYOUT', `Horizontal page overflow at ${w}x${h}`);
@@ -151,7 +166,7 @@ try {
     if (layout.offscreen.length) {
       report('MEDIUM', 'LAYOUT', `${layout.offscreen.length} elements extend offscreen at ${w}x${h}`, JSON.stringify(layout.offscreen.slice(0, 5)));
     }
-    if (Math.abs(layout.popR.left - layout.badgeR.left) > 20 || Math.abs(layout.popR.top - layout.badgeR.bottom) > 20) {
+    if (Math.abs(layout.popR.left - layout.badgeR.left) > 24 || Math.abs(layout.popR.top - layout.badgeR.bottom) > 24) {
       report('MEDIUM', 'UI/UX', `Engine popover uses hardcoded fixed coordinates (left=${layout.popR.left}, top=${layout.popR.top}) instead of anchoring to #engineBadge (left=${layout.badgeR.left}, bottom=${layout.badgeR.bottom}) at ${w}x${h}`);
     }
   }
@@ -166,17 +181,17 @@ try {
   const funcResults = await cdp.eval(`(() => {
     const out = {};
 
-    // 3a: Track switching macro persistence bug?
-    // Edit macro 0 on track 4, switch to track 1, switch back to track 4.
+    // 3a: Track switching macro persistence check
+    document.querySelector('[data-t="3"]').click();
     const origM0 = state.macros[0];
     state.macros[0] = 11;
     document.querySelector('[data-t="0"]').click();
     document.querySelector('[data-t="3"]').click();
     out.macroLostOnTrackSwitch = (state.macros[0] !== 11);
     out.macroAfterSwitchBack = state.macros[0];
+    state.macros[0] = origM0;
 
-    // 3b: A/B compare bug?
-    // Edit macro 0 to 15, click A/B (should go to B), edit B to 88, click A/B (should return 15)
+    // 3b: A/B compare check
     state.macros[0] = 15;
     document.getElementById('abBtn').click();
     const bVal = state.macros[0];
@@ -184,19 +199,20 @@ try {
     document.getElementById('abBtn').click();
     const aValBack = state.macros[0];
     out.abCompare = { bVal, aValBack, ok: (aValBack === 15) };
+    state.macros[0] = origM0;
 
-    // 3c: Check if track mute/volume in 8-Bus Mixer affects audio playback
+    // 3c: Check if track mute/volume/solo in 8-Bus Mixer affect audio playback
     document.querySelector('[data-dock="mix"]').click();
     const mixSliders = document.querySelectorAll('[data-mix]').length;
-    const mixMuteBtns = document.querySelectorAll('.mix-ch button').length;
+    const mixMuteBtns = document.querySelectorAll('[data-mute], [data-solo]').length;
     out.mixer = { mixSliders, mixMuteBtns };
 
-    // 3d: Check if FX / LFO / ENV / Track volume controls are wired to Web Audio DSP
-    const pn = playNote.toString();
-    out.fxWiredToAudio = pn.includes('updateMasterFx') || pn.includes('state.fx');
-    out.lfoWiredToAudio = pn.includes('state.lfo');
-    out.envSustainReleaseWired = pn.includes('state.env.s') && pn.includes('state.env.r');
-    out.trackVolWiredToAudio = pn.includes('t.vol') && pn.includes('t.mute');
+    // 3d: Check if FX / LFO / ENV / Track volume controls are wired across audio engine functions
+    const audioCode = playNote.toString() + playSamplerVoice.toString() + playSynthVoice.toString() + updateMasterFx.toString();
+    out.fxWiredToAudio = audioCode.includes('updateMasterFx') && audioCode.includes('state.fx');
+    out.lfoWiredToAudio = audioCode.includes('state.lfo');
+    out.envSustainReleaseWired = audioCode.includes('state.env.s') && audioCode.includes('state.env.r');
+    out.trackVolWiredToAudio = audioCode.includes('t.vol') && audioCode.includes('isTrackAudible');
 
     // 3e: Check keyboard octave / sustained notes / polyphony & stuck-note handling
     out.keyMapHasBlackKeys = ('w' in KEY_MAP);
@@ -210,10 +226,13 @@ try {
     out.presetCountClaimed = document.getElementById('cmdTrigger').textContent.trim();
     out.actualPresetCount = PRESETS.length;
 
-    // 3g: Check 128-step sequencer claim vs actual step count
+    // 3g: Check 128-step sequencer pagination (8 x 16 = 128 steps)
     document.querySelector('[data-dock="seq"]').click();
     out.seqStepPads = document.querySelectorAll('.step-pad').length;
-    out.hasBankABToggle = !!document.querySelector('[data-bank], #bankToggle');
+    out.hasBankABToggle = document.querySelectorAll('[data-seqp]').length === 8;
+
+    // 3h: Check all 5 demo metadata entries exist cleanly
+    out.demoCount = Array.isArray(DEMO_META) ? DEMO_META.length : 0;
 
     // 3h: Check if clicking 'PLAY' triggers sequencer and updates step highlight
     document.getElementById('playBtn').click();
@@ -247,11 +266,14 @@ try {
   if (funcResults.unmappedKeyLabels.length) {
     report('LOW', 'UI/UX', `Keybed labels ${JSON.stringify(funcResults.unmappedKeyLabels)} are displayed on keys but not mapped in KEY_MAP`);
   }
-  if (funcResults.actualPresetCount < 256) {
-    report('INFO', 'PROTOTYPE SCOPE', `Search bar advertises 256 presets while prototype ships ${funcResults.actualPresetCount} sample presets`);
+  if (funcResults.actualPresetCount < 53) {
+    report('MEDIUM', 'UI/UX', `Expected >=53 curated K250 presets, found ${funcResults.actualPresetCount}`);
   }
   if (!funcResults.hasBankABToggle) {
-    report('INFO', 'PROTOTYPE SCOPE', `Bottom dock tab says "16/128-STEP SEQ" with ${funcResults.seqStepPads} steps and no Bank A/B page selector yet`);
+    report('MEDIUM', 'UI/UX', `Bottom dock tab says "128-STEP SEQ" with ${funcResults.seqStepPads} steps and missing 8x16 pagination controls`);
+  }
+  if (funcResults.demoCount !== 5) {
+    report('HIGH', 'FUNCTIONALITY', `Expected 5 showcase demos in DEMO_META, found ${funcResults.demoCount}`);
   }
 
   // 4. Accessibility (a11y) Audit

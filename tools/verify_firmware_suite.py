@@ -7,14 +7,18 @@ import json
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 ELF = os.environ.get('FM1_ELF', os.path.join(ROOT, 'build/dx7/sdk.elf'))
 FWSC = os.environ.get('FM1_FWSC', os.path.join(ROOT, 'build/dx7/generated/FM1_OFFICIAL_OPEN.fwsc'))
-_tc_root = os.environ.get('FM1_PI32_TOOLCHAIN', os.path.join(ROOT, '..', 'jieli_pi32'))
-TOOLCHAIN_BIN = _tc_root if os.path.basename(_tc_root) == 'bin' else os.path.join(_tc_root, 'bin')
-NM = os.path.join(TOOLCHAIN_BIN, 'llvm-nm.exe')
+_default_tc = '/opt/jieli/pi32v2' if os.path.isdir('/opt/jieli/pi32v2') else os.path.join(ROOT, '..', 'jieli_pi32')
+_tc_root = os.environ.get('FM1_PI32_TOOLCHAIN', _default_tc)
+TOOLCHAIN_BIN = _tc_root if (os.path.isfile(os.path.join(_tc_root, 'nm')) or os.path.isfile(os.path.join(_tc_root, 'llvm-nm.exe')) or os.path.basename(_tc_root) == 'bin') else os.path.join(_tc_root, 'bin')
+NATIVE_LINUX = os.path.isfile(os.path.join(TOOLCHAIN_BIN, 'nm'))
+NM = os.path.join(TOOLCHAIN_BIN, 'nm' if NATIVE_LINUX else 'llvm-nm.exe')
 
-def run_wine(cmd):
+def run_nm(cmd):
     env = os.environ.copy()
-    env['WINEDEBUG'] = '-all'
-    res = subprocess.run(['wine'] + cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+    if not NATIVE_LINUX:
+        env['WINEDEBUG'] = '-all'
+    full_cmd = cmd if NATIVE_LINUX else (['wine'] + cmd)
+    res = subprocess.run(full_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
     if res.returncode != 0:
         raise RuntimeError(res.stderr.decode('latin1', errors='replace'))
     return res.stdout.decode('latin1', errors='replace')
@@ -48,7 +52,7 @@ except Exception as e:
 
 # TEST 2: Symbol Extraction & Verification
 try:
-    nm_out = run_wine([NM, '--print-size', ELF])
+    nm_out = run_nm([NM, '--print-size', ELF])
     symbols = {}
     for line in nm_out.splitlines():
         parts = line.strip().split()
@@ -102,7 +106,7 @@ except Exception as e:
 
 # TEST 4: Splash Screen & UI Code Audit
 try:
-    with open('/home/jon/.gemini/antigravity/scratch/fm1_k250_stacktrace/fm1_open/app/screen.c', 'r') as f:
+    with open(os.path.join(ROOT, 'app', 'screen.c'), 'r') as f:
         screen_src = f.read()
     
     has_stacktrace = '"STACK TRACE"' in screen_src
@@ -119,7 +123,7 @@ except Exception as e:
 
 # TEST 5: Avatar Bitmap Array Verification
 try:
-    with open('/home/jon/.gemini/antigravity/scratch/fm1_k250_stacktrace/fm1_open/app/stacktrace_avatar.h', 'r') as f:
+    with open(os.path.join(ROOT, 'app', 'stacktrace_avatar.h'), 'r') as f:
         avatar_h = f.read()
     elements = avatar_h.count('0x')
     if elements == 4096: # 64 * 64
@@ -191,3 +195,4 @@ passed = sum(1 for _, st, _ in test_results if st)
 total = len(test_results)
 print(f"  TEST SUMMARY: {passed}/{total} tests PASSED")
 print("========================================================")
+sys.exit(0 if passed == total else 1)

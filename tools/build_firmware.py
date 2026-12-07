@@ -6,14 +6,17 @@ import json
 import struct
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-_tc_root = os.environ.get('FM1_PI32_TOOLCHAIN', os.path.join(ROOT, '..', 'jieli_pi32'))
-TOOLCHAIN_BIN = _tc_root if os.path.isdir(os.path.join(_tc_root, 'clang.exe')) or os.path.basename(_tc_root) == 'bin' else os.path.join(_tc_root, 'bin')
-CLANG = os.path.join(TOOLCHAIN_BIN, 'clang.exe')
-LD = os.path.join(TOOLCHAIN_BIN, 'pi32v2-ld.exe')
-NM = os.path.join(TOOLCHAIN_BIN, 'llvm-nm.exe')
-OBJCOPY = os.path.join(TOOLCHAIN_BIN, 'llvm-objcopy.exe')
+_default_tc = '/opt/jieli/pi32v2' if os.path.isdir('/opt/jieli/pi32v2') else os.path.join(ROOT, '..', 'jieli_pi32')
+_tc_root = os.environ.get('FM1_PI32_TOOLCHAIN', _default_tc)
+TOOLCHAIN_BIN = _tc_root if (os.path.isfile(os.path.join(_tc_root, 'clang')) or os.path.isfile(os.path.join(_tc_root, 'clang.exe')) or os.path.basename(_tc_root) == 'bin') else os.path.join(_tc_root, 'bin')
+NATIVE_LINUX = os.path.isfile(os.path.join(TOOLCHAIN_BIN, 'clang'))
+CLANG = os.path.join(TOOLCHAIN_BIN, 'clang' if NATIVE_LINUX else 'clang.exe')
+LD = os.path.join(TOOLCHAIN_BIN, 'ld' if NATIVE_LINUX else 'pi32v2-ld.exe')
+NM = os.path.join(TOOLCHAIN_BIN, 'nm' if NATIVE_LINUX else 'llvm-nm.exe')
+OBJCOPY = os.path.join(TOOLCHAIN_BIN, 'objcopy' if NATIVE_LINUX else 'llvm-objcopy.exe')
+LLVMGOLD = os.path.join(TOOLCHAIN_BIN, 'LLVMgold.so' if NATIVE_LINUX else 'LLVMgold.dll')
 if not os.path.isfile(CLANG):
-    sys.exit(f"JieLi PI32v2 toolchain not found at {CLANG}. Set FM1_PI32_TOOLCHAIN to your JieLi pi32 directory.")
+    sys.exit(f"JieLi PI32v2 toolchain not found at {CLANG}. Set FM1_PI32_TOOLCHAIN to your JieLi pi32v2 directory.")
 BUILD_DIR = os.path.join(ROOT, 'build/dx7')
 OBJ_DIR = os.path.join(BUILD_DIR, 'obj')
 GEN_DIR = os.path.join(BUILD_DIR, 'generated')
@@ -21,11 +24,11 @@ GEN_DIR = os.path.join(BUILD_DIR, 'generated')
 os.makedirs(OBJ_DIR, exist_ok=True)
 os.makedirs(GEN_DIR, exist_ok=True)
 
-def run_wine(cmd, cwd=BUILD_DIR):
-    # Execute Windows binary via Wine
-    full_cmd = ['wine'] + cmd
+def run_tool(cmd, cwd=BUILD_DIR):
+    full_cmd = cmd if NATIVE_LINUX else (['wine'] + cmd)
     env = os.environ.copy()
-    env['WINEDEBUG'] = '-all'
+    if not NATIVE_LINUX:
+        env['WINEDEBUG'] = '-all'
     res = subprocess.run(full_cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
     if res.returncode != 0:
         print(f"Error running {' '.join(full_cmd)}")
@@ -70,8 +73,6 @@ for idx, src in enumerate(sources):
     flags.extend(['-fwrapv', '-fno-fast-math', '-ffp-contract=off'])
     if src in ['app/project.c', 'app/transfer.c', 'app/samples.c', 'app/screen.c', 'app/presets.c', 'app/midi_router.c', 'app/fm_factory.c', 'app/fm_library.c', 'app/cfw_seq.c', 'app/cfw_dsp.c', 'app/audio_output.c', 'app/board/audio.c', 'app/board/device.c']:
         flags.append('-Oz')
-    if src == 'app/screen.c':
-        flags.append('-fno-inline-functions')
     if src in ['app/cfw_dsp.c', 'app/cfw_seq.c']:
         flags.append('-fno-lto')
     
@@ -80,7 +81,7 @@ for idx, src in enumerate(sources):
         os.remove(out_obj_full)
     cmd = [CLANG] + flags + ['-c', src_path, '-o', out_obj]
     print(f"Compiling [{idx+1}/{len(sources)}] {src}...")
-    run_wine(cmd)
+    run_tool(cmd)
     objects.append(out_obj)
 
 # Build identity
@@ -96,7 +97,7 @@ with open(os.path.join(GEN_DIR, 'build_identity.c'), 'w') as f:
 bi_obj = os.path.join(BUILD_DIR, 'obj/build_identity.obj')
 if os.path.exists(bi_obj):
     os.remove(bi_obj)
-run_wine([CLANG] + base_flags + ['-c', 'generated/build_identity.c', '-o', 'obj/build_identity.obj'])
+run_tool([CLANG] + base_flags + ['-c', 'generated/build_identity.c', '-o', 'obj/build_identity.obj'])
 objects.append('obj/build_identity.obj')
 
 # Prepare linker script
@@ -111,7 +112,7 @@ with open(os.path.join(GEN_DIR, 'linker'), 'w') as f:
 print("Linking sdk.elf...")
 link_cmd = [
     LD,
-    '--plugin', os.path.join(TOOLCHAIN_BIN, 'LLVMgold.dll'),
+    '--plugin', LLVMGOLD,
     '-o', 'sdk.elf'
 ] + objects + [
     '-flto', '--plugin-opt=-pi32v2-always-use-itblock=false', '--plugin-opt=-enable-ipra=true',
@@ -126,6 +127,6 @@ link_cmd = [
     '--undefined=connectivity_wl82_bluetooth_start',
     '--undefined=audio_app_bluetooth_open', '--undefined=bt_get_local_name', '--undefined=bt_get_mac_addr'
 ]
-run_wine(link_cmd)
+run_tool(link_cmd)
 elf_path = os.path.join(BUILD_DIR, 'sdk.elf')
 print(f"Linking complete! ELF size: {os.path.getsize(elf_path)} bytes.")

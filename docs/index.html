@@ -257,7 +257,7 @@
   }
   #scopeVoiceInfo {
     font-family: var(--mono); color: var(--text-secondary);
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 64%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 72%;
   }
   #scopeCanvas {
     width: 100%; height: 104px; flex: 1; min-height: 82px; background: var(--bg-canvas);
@@ -509,10 +509,12 @@
     .seq-grid { grid-template-columns: repeat(8, 1fr); }
     .mixer-grid { grid-template-columns: repeat(4, 1fr); }
   }
+  .mix-ms-btn { height: 19px; padding: 0 5px; font-size: 9px; }
   @media (pointer: coarse), (max-width: 768px) {
     .btn, .demo-pill, .hw-badge, .hw-key, .pill, .track-pill, .cmd-trigger, .search-input {
       min-height: 44px;
     }
+    .mix-ms-btn { min-width: 34px; min-height: 36px; padding: 0 8px; font-size: 11px; }
     .btn.mini { min-height: 44px; padding: 0 10px; }
     .pill { display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; }
     #stageMoreBtn { min-width: 44px; justify-content: center; }
@@ -613,8 +615,8 @@
       <div class="hero-grid">
         <div class="card">
           <div class="card-label">
-            <span>XY Morph &amp; Scope</span>
-            <span id="scopeVoiceInfo" style="font-family:var(--mono);color:var(--text-secondary)">DRAG TO MORPH</span>
+            <span>XY Morph</span>
+            <span id="scopeVoiceInfo" style="font-family:var(--mono);color:var(--text-secondary)">DRAG XY</span>
           </div>
           <canvas id="scopeCanvas" width="420" height="146"></canvas>
         </div>
@@ -2522,8 +2524,8 @@ function renderDock() {
           <div class="mix-ch-top">
             <span class="mix-ch-name" style="color:${ENGINES[t.eng].color}">${t.label}</span>
             <div style="display:flex;gap:3px;">
-              <button class="hw-key ${t.solo?'solo-on':''}" style="height:19px;padding:0 5px;font-size:9px;" data-solo="${i}" title="Solo ${t.label}">S</button>
-              <button class="hw-key ${t.mute?'mute-on':''}" style="height:19px;padding:0 5px;font-size:9px;" data-mute="${i}" title="Mute ${t.label}">M</button>
+              <button class="hw-key mix-ms-btn ${t.solo?'solo-on':''}" data-solo="${i}" title="Solo ${t.label}">S</button>
+              <button class="hw-key mix-ms-btn ${t.mute?'mute-on':''}" data-mute="${i}" title="Mute ${t.label}">M</button>
             </div>
           </div>
           <div class="mix-meter-bg"><div class="mix-meter-fill" data-meter="${i}" style="background:${ENGINES[t.eng].color};width:${Math.round(t.peak*100)}%"></div></div>
