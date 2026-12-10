@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only WITH GPL-3.0-linking-exception */
 #include "cfw_dsp.h"
+#include "fm1_sea.h"
+#include <string.h>
 
 #ifdef FM1_HOST_TEST
 #include <stdatomic.h>
@@ -11,14 +13,49 @@
 /* ============================================================================
  * Fixed-point LUTs in internal SRAM (.volatile_ram.fm1) - Flash-write safe!
  * ============================================================================ */
-/* Phase increments (2^32 * f / 44100) for MIDI notes 96..107 (C7..B7). */
-static FM1_AUDIO_DATA const uint32_t oct7_inc[12] = {
-    203893310U, 216017150U, 228861877U, 242470360U,
-    256888022U, 272163002U, 288346251U, 305491780U,
-    323656789U, 342901925U, 363291445U, 384893357U
+/* SEA5 quantizer table (MIT, Copyright (c) 2025 Dani Biro). */
+static FM1_AUDIO_DATA const int16_t k250_dqt[512] = {
+    1,-1,3,-3,5,-5,7,-7,9,-9,11,-11,13,-13,15,-15,
+    17,-17,19,-19,21,-21,23,-23,25,-25,27,-27,29,-29,31,-31,
+    4,-4,13,-13,23,-23,33,-33,43,-43,53,-53,63,-63,73,-73,
+    83,-83,93,-93,103,-103,113,-113,123,-123,133,-133,143,-143,155,-155,
+    11,-11,35,-35,63,-63,91,-91,119,-119,147,-147,175,-175,203,-203,
+    231,-231,259,-259,287,-287,315,-315,343,-343,371,-371,399,-399,434,-434,
+    21,-21,70,-70,126,-126,182,-182,238,-238,294,-294,350,-350,406,-406,
+    462,-462,518,-518,574,-574,630,-630,686,-686,742,-742,798,-798,868,-868,
+    36,-36,120,-120,216,-216,312,-312,408,-408,504,-504,600,-600,696,-696,
+    792,-792,888,-888,984,-984,1080,-1080,1176,-1176,1272,-1272,1368,-1368,1488,-1488,
+    56,-56,188,-188,338,-338,488,-488,638,-638,788,-788,938,-938,1088,-1088,
+    1238,-1238,1388,-1388,1538,-1538,1688,-1688,1838,-1838,1988,-1988,2138,-2138,2325,-2325,
+    81,-81,270,-270,486,-486,702,-702,918,-918,1134,-1134,1350,-1350,1566,-1566,
+    1782,-1782,1998,-1998,2214,-2214,2430,-2430,2646,-2646,2862,-2862,3078,-3078,3348,-3348,
+    113,-113,375,-375,675,-675,975,-975,1275,-1275,1575,-1575,1875,-1875,2175,-2175,
+    2475,-2475,2775,-2775,3075,-3075,3375,-3375,3675,-3675,3975,-3975,4275,-4275,4650,-4650,
+    149,-149,498,-498,896,-896,1294,-1294,1692,-1692,2090,-2090,2488,-2488,2886,-2886,
+    3284,-3284,3682,-3682,4080,-4080,4478,-4478,4876,-4876,5274,-5274,5672,-5672,6169,-6169,
+    193,-193,643,-643,1157,-1157,1671,-1671,2185,-2185,2699,-2699,3213,-3213,3727,-3727,
+    4241,-4241,4755,-4755,5269,-5269,5783,-5783,6297,-6297,6811,-6811,7325,-7325,7967,-7967,
+    242,-242,808,-808,1454,-1454,2100,-2100,2746,-2746,3392,-3392,4038,-4038,4684,-4684,
+    5330,-5330,5976,-5976,6622,-6622,7268,-7268,7914,-7914,8560,-8560,9206,-9206,10013,-10013,
+    299,-299,995,-995,1791,-1791,2587,-2587,3383,-3383,4179,-4179,4975,-4975,5771,-5771,
+    6567,-6567,7363,-7363,8159,-8159,8955,-8955,9751,-9751,10547,-10547,11343,-11343,12338,-12338,
+    362,-362,1208,-1208,2174,-2174,3140,-3140,4106,-4106,5072,-5072,6038,-6038,7004,-7004,
+    7970,-7970,8936,-8936,9902,-9902,10868,-10868,11834,-11834,12800,-12800,13766,-13766,14973,-14973,
+    434,-434,1445,-1445,2601,-2601,3757,-3757,4913,-4913,6069,-6069,7225,-7225,8381,-8381,
+    9537,-9537,10693,-10693,11849,-11849,13005,-13005,14161,-14161,15317,-15317,16473,-16473,17918,-17918,
+    512,-512,1705,-1705,3069,-3069,4433,-4433,5797,-5797,7161,-7161,8525,-8525,9889,-9889,
+    11253,-11253,12617,-12617,13981,-13981,15345,-15345,16709,-16709,18073,-18073,19437,-19437,21142,-21142,
+    598,-598,1993,-1993,3587,-3587,5181,-5181,6775,-6775,8369,-8369,9963,-9963,11557,-11557,
+    13151,-13151,14745,-14745,16339,-16339,17933,-17933,19527,-19527,21121,-21121,22715,-22715,24707,-24707,
 };
 
-/* Quarter-wave sine Q15 (0..pi/2, 65 entries: idx 0..64). */
+/* Base Q16 increments for 32000 Hz source @ 44100 Hz output across 12 semitones. */
+static FM1_AUDIO_DATA const uint32_t k250_oct0_inc[12] = {
+    47554U, 50382U, 53378U, 56552U, 59915U, 63478U,
+    67252U, 71251U, 75488U, 79977U, 84732U, 89771U
+};
+
+/* Quarter-wave sine Q15 (0..pi/2, 65 entries: idx 0..64) for Phaser LFO. */
 static FM1_AUDIO_DATA const int16_t qsin_lut[65] = {
         0,   804,  1608,  2410,  3212,  4011,  4808,  5602,
      6393,  7179,  7962,  8739,  9512, 10278, 11039, 11793,
@@ -32,11 +69,10 @@ static FM1_AUDIO_DATA const int16_t qsin_lut[65] = {
 };
 
 enum {
-    VA_VOICES = 6,
-    SID_VOICES = 4,
-    DRUM909_VOICES = 6,
-    GRAIN_VOICES = 4,
-    RING_FRAMES = 4096,     /* 22050 Hz stereo ring => 185.7 ms (16384 B) */
+    K250_VOICES = 8,
+    K250_CHUNK_BYTES = 228,
+    K250_CHUNK_FRAMES = 320,
+    RING_FRAMES = 2048,     /* 22050 Hz stereo ring => ~92.8 ms (8192 B) */
     RING_MASK = RING_FRAMES - 1,
     MIDI_RING = 64
 };
@@ -57,70 +93,59 @@ static struct {
 } midi_q __attribute__((aligned(32)));
 
 /* Global DSP state */
-static uint32_t rng_state = 0x12345679U;
 static uint32_t dsp_tempo_bpm = 120U;
 
-/* Shared stereo circular capture buffer at 22050 Hz (16 KiB) */
+/* User-curated K250 SEA5 flash slots (up to 16 instruments in 456 KiB bank) */
+struct k250_slot_info {
+    const uint8_t *data;
+    uint32_t bytes;
+    uint32_t frames;
+    uint32_t loop_start;
+    uint8_t root_midi;
+    uint8_t half_rate;
+    uint8_t is_drum;
+    char name[16];
+};
+static struct k250_slot_info k250_slots[CFW_K250_SLOTS];
+static CFW_WORD k250_bank_ready;
+
+/* Polyphonic K250 voices */
+struct k250_voice {
+    uint8_t active, held, stage, track, slot, note, vel;
+    uint32_t pos;
+    uint32_t frac_q16;
+    uint32_t step_q16;
+    uint32_t end;
+    uint32_t loop_start;
+    uint32_t next_group;
+    uint32_t age;
+    int32_t env_q20; /* 0..1048544 (= 32767 << 5) */
+    int32_t lp_z;
+    int32_t dec_state[8];
+    int16_t pcm[2 * FM1_SEA_GROUP];
+};
+static struct k250_voice k250_v[K250_VOICES];
+static uint32_t k250_age;
+
+/* Punch FX stereo ring capture buffer at 22050 Hz (8 KiB) */
 static int16_t ring_buf[RING_FRAMES * 2];
 static uint32_t ring_write_idx;
 static uint32_t ring_downsample_tog;
 static uint32_t punch_read_q16;
 static uint32_t punch_speed_q16 = 65536U;
-static uint32_t punch_step_blocks;
 static uint8_t punch_latched_mode;
 static int32_t wash_hpf_l, wash_hpf_r, wash_lp_l, wash_lp_r;
-static int32_t ring_peak_l, ring_peak_r;
 
 /* Grit FX state */
 static int32_t crush_hold_l, crush_hold_r;
 static uint32_t crush_cnt;
 static int32_t ap_l[4], ap_r[4], ap_fb_l, ap_fb_r;
 static uint32_t phaser_phase;
-static int32_t sc_env_q15; /* 0 = unity, 32768 = full duck */
-
-/* Polyphonic VA voices */
-struct va_voice {
-    uint8_t active, held, track, note;
-    uint32_t ph1, ph2, inc1, inc2, age;
-    int32_t svf_lp, svf_bp;
-    int32_t env_q15, fenv_q15;
-    uint8_t stage; /* 0=off, 1=atk, 2=dec/sus, 3=rel */
-    uint8_t vel;
-};
-static struct va_voice va_v[VA_VOICES];
-static uint32_t va_age;
-
-/* C64 SID voices */
-struct sid_voice {
-    uint8_t active, held, track, note;
-    uint8_t vel, arp_idx, stage;
-    uint32_t ph, ph_mod, inc, arp_tick, age;
-    int32_t env_q15, lp;
-};
-static struct sid_voice sid_v[SID_VOICES];
-static uint32_t sid_age;
-
-/* TR-909 drum voices: 0=Kick, 1=Snare, 2=CH, 3=OH, 4=Clap, 5=Tom */
-struct d909_voice {
-    uint8_t active, type, track, vel;
-    uint32_t ph, inc, pitch_env, env, age;
-    int32_t lp, hp, prev;
-};
-static struct d909_voice d909_v[DRUM909_VOICES];
-
-/* Granular Cloud voices */
-struct grain_voice {
-    uint8_t active, held, track, note;
-    uint8_t vel, stage, rev;
-    uint32_t pos_q12, win_q16, step_q12, age;
-    int32_t env_q15, lp_l, lp_r;
-};
-static struct grain_voice grain_v[GRAIN_VOICES];
-static uint32_t grain_age;
+static int32_t sc_env_q15;
 
 /* MIDI Learn bindings */
 static uint8_t learn_armed;
-static int16_t learn_cc[CFW_LEARN_TARGETS]; /* -1 unmapped, else (ch<<8)|cc */
+static int16_t learn_cc[CFW_LEARN_TARGETS];
 
 /* ============================================================================
  * Audio Helpers (all FM1_AUDIO_CODE, zero libc)
@@ -134,7 +159,7 @@ static FM1_AUDIO_CODE int32_t clip24(int64_t x)
 
 static FM1_AUDIO_CODE int32_t fast_sin_q15(uint32_t ph)
 {
-    uint32_t p = ph >> 24; /* 0..255 */
+    uint32_t p = ph >> 24;
     uint32_t q = p >> 6;
     uint32_t idx = p & 63U;
     int32_t v;
@@ -145,27 +170,6 @@ static FM1_AUDIO_CODE int32_t fast_sin_q15(uint32_t ph)
     return v;
 }
 
-static FM1_AUDIO_CODE uint32_t midi_phase_inc(unsigned note)
-{
-    if (note > 127U) note = 127U;
-    unsigned oct = note / 12U;     /* C-1=0 .. C7=8 .. G9=10 */
-    unsigned semi = note % 12U;
-    uint32_t base = oct7_inc[semi];
-    if (oct < 8U) return base >> (8U - oct);
-    if (oct > 8U) return base << (oct - 8U);
-    return base;
-}
-
-static FM1_AUDIO_CODE uint32_t next_noise(void)
-{
-    uint32_t x = rng_state;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
-    rng_state = x;
-    return x;
-}
-
 static FM1_AUDIO_CODE void audio_barrier(void)
 {
 #ifndef FM1_HOST_TEST
@@ -173,195 +177,116 @@ static FM1_AUDIO_CODE void audio_barrier(void)
 #endif
 }
 
-/* ============================================================================
- * Engine Voice Allocators & Note Routing (FM1_AUDIO_CODE)
- * ============================================================================ */
-static FM1_AUDIO_CODE void va_note_on(uint8_t track, uint8_t note, uint8_t vel)
+static FM1_AUDIO_CODE uint32_t k250_calc_step(const struct k250_slot_info *s, uint8_t track, uint8_t note)
 {
+    int tune = ((int)track_params[track][3] - 50) / 2;
+    int diff = s->is_drum ? tune : ((int)note - (int)s->root_midi + tune);
+    if (s->half_rate) diff -= 12;
+    int oct = diff >= 0 ? (diff / 12) : -(((-diff) + 11) / 12);
+    unsigned semi = (unsigned)(diff - oct * 12);
+    uint32_t base = k250_oct0_inc[semi];
+    if (oct > 3) oct = 3;
+    if (oct < -5) oct = -5;
+    return oct >= 0 ? (base << (unsigned)oct) : (base >> (unsigned)(-oct));
+}
+
+static FM1_AUDIO_CODE void k250_note_on(uint8_t track, uint8_t note, uint8_t vel)
+{
+    if (!k250_bank_ready) return;
+    unsigned slot_param = track_params[track][0];
+    unsigned slot = slot_param >= CFW_K250_SLOTS
+        ? ((note >= 36U ? (note - 36U) : note) & (CFW_K250_SLOTS - 1U))
+        : slot_param;
+    const struct k250_slot_info *s = &k250_slots[slot];
+    if (!s->data || !s->frames) return;
+
     unsigned pick = 0;
     uint32_t best_age = 0xFFFFFFFFU;
-    for (unsigned i = 0; i < VA_VOICES; ++i) {
-        if (va_v[i].active && va_v[i].track == track && va_v[i].note == note) {
-            pick = i; break;
-        }
-        if (!va_v[i].active) { pick = i; break; }
-        uint32_t score = (va_v[i].stage == 3 ? 0U : 0x80000000U) | va_v[i].age;
+    for (unsigned i = 0; i < K250_VOICES; ++i) {
+        if (!k250_v[i].active) { pick = i; break; }
+        uint32_t score = (k250_v[i].stage == 3U ? 0U : 0x80000000U) | k250_v[i].age;
         if (score < best_age) { best_age = score; pick = i; }
     }
-    struct va_voice *v = &va_v[pick];
-    uint32_t inc = midi_phase_inc(note);
-    uint32_t det = (128U + (uint32_t)track_params[track][3] * 3U) * (inc >> 16);
+
+    struct k250_voice *v = &k250_v[pick];
     v->active = 1;
     v->held = 1;
-    v->track = track;
-    v->note = note;
-    v->vel = vel ? vel : 96;
-    v->inc1 = inc;
-    v->inc2 = inc + det;
-    if (v->stage == 0) {
-        v->ph1 = 0;
-        v->ph2 = 0x40000000U;
-        v->svf_lp = 0;
-        v->svf_bp = 0;
-        v->env_q15 = 0;
-    }
-    v->fenv_q15 = 32767;
     v->stage = 1;
-    v->age = ++va_age;
+    v->track = track;
+    v->slot = (uint8_t)slot;
+    v->note = note;
+    v->vel = vel ? vel : 100U;
+    v->pos = 0;
+    v->frac_q16 = 0;
+    v->step_q16 = k250_calc_step(s, track, note);
+    v->end = s->frames;
+    v->loop_start = s->loop_start;
+    v->next_group = 0xFFFFFFFFU;
+    v->env_q20 = 0;
+    v->lp_z = 0;
+    v->age = ++k250_age;
 }
 
-static FM1_AUDIO_CODE void sid_note_on(uint8_t track, uint8_t note, uint8_t vel)
+static FM1_AUDIO_CODE int k250_sample_at(struct k250_voice *v, uint32_t pos)
 {
-    unsigned pick = 0;
-    uint32_t best_age = 0xFFFFFFFFU;
-    for (unsigned i = 0; i < SID_VOICES; ++i) {
-        if (!sid_v[i].active || (sid_v[i].track == track && sid_v[i].note == note)) {
-            pick = i; break;
+    const struct k250_slot_info *s = &k250_slots[v->slot];
+    if (!s->data || pos >= s->frames) return 0;
+    uint32_t group = pos / FM1_SEA_GROUP;
+    uint32_t next = v->next_group;
+    if (next == 0xFFFFFFFFU || group >= next || next - group > 2U) {
+        unsigned chunk = (unsigned)(group / 16U);
+        unsigned last = (unsigned)(group % 16U);
+        unsigned first = (next != 0xFFFFFFFFU && next <= group && (next / 16U) == chunk)
+            ? (unsigned)(next % 16U) : 0U;
+        size_t offset = (size_t)chunk * K250_CHUNK_BYTES;
+        if (offset > s->bytes || K250_CHUNK_BYTES > s->bytes - offset ||
+            fm1_sea_decode_groups(s->data + offset, K250_CHUNK_BYTES, 5U, k250_dqt,
+                                  first, last, v->dec_state,
+                                  v->pcm + (group & 1U) * FM1_SEA_GROUP) != 0) {
+            v->active = 0;
+            return 0;
         }
-        if (sid_v[i].age < best_age) { best_age = sid_v[i].age; pick = i; }
+        v->next_group = group + 1U;
     }
-    struct sid_voice *v = &sid_v[pick];
-    v->active = 1;
-    v->held = 1;
-    v->track = track;
-    v->note = note;
-    v->vel = vel ? vel : 100;
-    v->inc = midi_phase_inc(note);
-    if (v->stage == 0) {
-        v->ph = 0;
-        v->ph_mod = 0;
-        v->lp = 0;
-        v->env_q15 = 0;
-    }
-    v->arp_idx = 0;
-    v->arp_tick = 0;
-    v->stage = 1;
-    v->age = ++sid_age;
+    return v->pcm[(group & 1U) * FM1_SEA_GROUP + (pos % FM1_SEA_GROUP)];
 }
 
-static FM1_AUDIO_CODE void drum909_note_on(uint8_t track, uint8_t note, uint8_t vel)
-{
-    unsigned dtype;
-    unsigned mod12 = note % 12U;
-    if (note == 36 || note == 35 || mod12 == 0) dtype = 0;          /* Kick */
-    else if (note == 38 || note == 40 || mod12 == 2) dtype = 1;     /* Snare */
-    else if (note == 42 || note == 44 || mod12 == 6) dtype = 2;     /* CH */
-    else if (note == 46 || note == 49 || note == 51 || mod12 == 10) dtype = 3; /* OH / Ride */
-    else if (note == 39 || note == 37 || mod12 == 3) dtype = 4;     /* Clap / Rim */
-    else dtype = 5;                                                 /* Tom */
-
-    struct d909_voice *v = &d909_v[dtype];
-    v->active = 1;
-    v->type = (uint8_t)dtype;
-    v->track = track;
-    v->vel = vel ? vel : 110;
-    v->ph = 0;
-    v->age = 0;
-    v->lp = v->hp = v->prev = 0;
-    int tune_off = ((int)track_params[track][0] - 50) * 6;
-    if (dtype == 0) {
-        v->inc = midi_phase_inc((unsigned)(34 + (tune_off / 50)));
-        v->pitch_env = 32767U;
-        v->env = 32767U;
-        cfw_dsp_sidechain_trigger((uint8_t)(((unsigned)v->vel * fx_cfg.sidechain) / 100U));
-    } else if (dtype == 1) {
-        v->inc = midi_phase_inc((unsigned)(54 + (tune_off / 40)));
-        v->pitch_env = 32767U;
-        v->env = 32767U;
-    } else if (dtype == 2) {
-        v->inc = midi_phase_inc(92);
-        v->env = 32767U;
-        /* Choke OH cleanly */
-        if (d909_v[3].active) d909_v[3].env >>= 3;
-    } else if (dtype == 3) {
-        v->inc = midi_phase_inc(90);
-        v->env = 32767U;
-    } else if (dtype == 4) {
-        v->inc = midi_phase_inc(68);
-        v->env = 32767U;
-    } else {
-        v->inc = midi_phase_inc(note > 36 && note < 72 ? note : 48U);
-        v->pitch_env = 32767U;
-        v->env = 32767U;
-    }
-}
-
-static FM1_AUDIO_CODE void grain_note_on(uint8_t track, uint8_t note, uint8_t vel)
-{
-    unsigned pick = 0;
-    uint32_t best = 0xFFFFFFFFU;
-    for (unsigned i = 0; i < GRAIN_VOICES; ++i) {
-        if (!grain_v[i].active) { pick = i; break; }
-        if (grain_v[i].age < best) { best = grain_v[i].age; pick = i; }
-    }
-    struct grain_voice *v = &grain_v[pick];
-    uint32_t scatter = (uint32_t)track_params[track][3] * 18U;
-    uint32_t offset = (ring_write_idx - 256U - (next_noise() % (scatter + 64U))) & RING_MASK;
-    uint32_t pitch_q12 = (uint32_t)((((uint64_t)midi_phase_inc(note) << 12) / midi_phase_inc(60U)) >> 1);
-    if (pitch_q12 < 512U) pitch_q12 = 512U;
-    if (pitch_q12 > 16384U) pitch_q12 = 16384U;
-    v->active = 1;
-    v->held = 1;
-    v->track = track;
-    v->note = note;
-    v->vel = vel ? vel : 100;
-    v->rev = (track_params[track][3] > 60U) && (next_noise() & 1U);
-    v->pos_q12 = offset << 12;
-    v->win_q16 = 0;
-    v->step_q12 = pitch_q12;
-    v->env_q15 = 0;
-    v->stage = 1;
-    v->age = ++grain_age;
-}
-
+/* ============================================================================
+ * Note & Transport Routing (FM1_AUDIO_CODE)
+ * ============================================================================ */
 FM1_AUDIO_CODE void cfw_dsp_note_on(uint8_t track, uint8_t note, uint8_t vel)
 {
     if (track >= 8U || note > 127U) return;
-    /* Any note on track with kick note 36 can trigger sidechain if configured */
-    if (note == 36U && fx_cfg.sidechain > 0 && track_engine[track] == CFW_ENG_STOCK) {
+    if (note == 36U && fx_cfg.sidechain > 0) {
         cfw_dsp_sidechain_trigger((uint8_t)(((unsigned)(vel ? vel : 100U) * fx_cfg.sidechain) / 100U));
     }
     if (!vel) {
         cfw_dsp_note_off(track, note);
         return;
     }
-    unsigned eng = track_engine[track];
-    if (eng == CFW_ENG_VA_POLY) va_note_on(track, note, vel);
-    else if (eng == CFW_ENG_TR909) drum909_note_on(track, note, vel);
-    else if (eng == CFW_ENG_C64_SID) sid_note_on(track, note, vel);
-    else if (eng == CFW_ENG_GRANULAR) grain_note_on(track, note, vel);
+    if (track_engine[track] == CFW_ENG_K250) {
+        k250_note_on(track, note, vel);
+    }
 }
 
 FM1_AUDIO_CODE void cfw_dsp_note_off(uint8_t track, uint8_t note)
 {
     if (track >= 8U) return;
-    for (unsigned i = 0; i < VA_VOICES; ++i)
-        if (va_v[i].active && va_v[i].track == track && va_v[i].note == note) {
-            va_v[i].held = 0;
-            va_v[i].stage = 3;
+    for (unsigned i = 0; i < K250_VOICES; ++i) {
+        if (k250_v[i].active && k250_v[i].track == track && k250_v[i].note == note) {
+            k250_v[i].held = 0;
+            k250_v[i].stage = 3U;
         }
-    for (unsigned i = 0; i < SID_VOICES; ++i)
-        if (sid_v[i].active && sid_v[i].track == track && sid_v[i].note == note) {
-            sid_v[i].held = 0;
-            sid_v[i].stage = 3;
-        }
-    for (unsigned i = 0; i < GRAIN_VOICES; ++i)
-        if (grain_v[i].active && grain_v[i].track == track && grain_v[i].note == note) {
-            grain_v[i].held = 0;
-            grain_v[i].stage = 3;
-        }
+    }
 }
 
 FM1_AUDIO_CODE void cfw_dsp_all_notes_off(uint8_t track)
 {
-    for (unsigned i = 0; i < VA_VOICES; ++i)
-        if (track >= 8U || va_v[i].track == track) { va_v[i].held = 0; va_v[i].stage = 3; }
-    for (unsigned i = 0; i < SID_VOICES; ++i)
-        if (track >= 8U || sid_v[i].track == track) { sid_v[i].held = 0; sid_v[i].stage = 3; }
-    for (unsigned i = 0; i < GRAIN_VOICES; ++i)
-        if (track >= 8U || grain_v[i].track == track) { grain_v[i].held = 0; grain_v[i].stage = 3; }
-    if (track >= 8U) {
-        for (unsigned i = 0; i < DRUM909_VOICES; ++i) d909_v[i].active = 0;
+    for (unsigned i = 0; i < K250_VOICES; ++i) {
+        if (track >= 8U || k250_v[i].track == track) {
+            k250_v[i].held = 0;
+            k250_v[i].stage = 3U;
+        }
     }
 }
 
@@ -378,7 +303,7 @@ FM1_AUDIO_CODE void cfw_dsp_set_tempo_bpm(unsigned bpm)
 }
 
 /* ============================================================================
- * Per-Engine Renderers (FM1_AUDIO_CODE, 128-frame stereo Q23 additive)
+ * Per-Block Audio Renderer (FM1_AUDIO_CODE, 128-frame stereo Q23 additive)
  * ============================================================================ */
 static FM1_AUDIO_CODE void drain_midi_queue(void)
 {
@@ -402,256 +327,87 @@ static FM1_AUDIO_CODE void drain_midi_queue(void)
             if (!(mask & (1U << t))) continue;
             if (type == 0x90U && d2 > 0) cfw_dsp_note_on(t, d1, d2);
             else if (type == 0x80U || (type == 0x90U && d2 == 0)) cfw_dsp_note_off(t, d1);
+            else if (type == 0xC0U && track_engine[t] == CFW_ENG_K250) {
+                track_params[t][0] = d1 <= CFW_K250_SLOTS ? d1 : (d1 & (CFW_K250_SLOTS - 1U));
+            }
         }
     }
     midi_q.read = r;
 }
 
-static FM1_AUDIO_CODE void render_va(int32_t *out)
+static FM1_AUDIO_CODE void render_k250(int32_t *out)
 {
-    for (unsigned i = 0; i < VA_VOICES; ++i) {
-        struct va_voice *v = &va_v[i];
+    if (!k250_bank_ready) return;
+    for (unsigned i = 0; i < K250_VOICES; ++i) {
+        struct k250_voice *v = &k250_v[i];
         if (!v->active) continue;
         unsigned t = v->track & 7U;
-        if (track_engine[t] != CFW_ENG_VA_POLY) { v->held = 0; v->stage = 3; }
-        int32_t cut_param = (int32_t)track_params[t][0];
-        int32_t res_param = (int32_t)track_params[t][1];
-        int32_t rel_step = 40 - ((int32_t)track_params[t][2] * 34) / 100;
-        if (rel_step < 4) rel_step = 4;
-        int32_t damp_q10 = 1024 - (res_param * 820) / 100; /* 1024..204 */
-        int32_t morph = (int32_t)track_params[t][3];
+        if (track_engine[t] != CFW_ENG_K250) { v->held = 0; v->stage = 3U; }
+
+        const struct k250_slot_info *s = &k250_slots[v->slot];
+        if (!s->data || !s->frames) { v->active = 0; continue; }
+
+        /* Parameter 1: LPF cutoff (0..100), Parameter 2: Release speed (0..100) */
+        int32_t cut_p = (int32_t)track_params[t][1];
+        int32_t cut_q12 = 160 + (cut_p * 39) + ((cut_p * cut_p) >> 4);
+        if (cut_q12 > 4096) cut_q12 = 4096;
+
+        int32_t rel_p = (int32_t)track_params[t][2];
+        int32_t rel_step = 1100 - (rel_p * 10);
+        if (rel_p > 70) rel_step = 400 - ((rel_p - 70) * 12);
+        if (rel_step < 10) rel_step = 10;
+
         int32_t gain_q15 = ((int32_t)v->vel * 16000) / 127;
 
         for (unsigned n = 0; n < FM1_BLOCK_FRAMES; ++n) {
-            if (v->stage == 1) {
-                v->env_q15 += 1800;
-                if (v->env_q15 >= 32767) { v->env_q15 = 32767; v->stage = 2; }
-            } else if (v->stage == 2) {
-                int32_t sus = 16000 + morph * 120;
-                if (v->env_q15 > sus) v->env_q15 -= 18;
-            } else {
-                v->env_q15 -= rel_step;
-                if (v->env_q15 <= 0) { v->env_q15 = 0; v->active = 0; v->stage = 0; break; }
-            }
-            if (v->fenv_q15 > 4096) v->fenv_q15 -= 16 + ((100 - (int32_t)track_params[t][2]) >> 2);
-
-            v->ph1 += v->inc1;
-            v->ph2 += v->inc2;
-            /* Dual oscillator: saw + pulse/sub blend in Q15 (-32768..+32767) */
-            int32_t saw1 = (int32_t)(v->ph1 >> 16) - 32768;
-            uint32_t pw = 0x80000000U - ((uint32_t)morph << 23);
-            int32_t sqr2 = (v->ph2 > pw) ? 24000 : -24000;
-            int32_t osc = (saw1 + ((sqr2 * (40 + morph)) >> 7)) >> 1;
-
-            /* Chamberlin 2-pole SVF (Q10 f = 60..760 stable < 1.0) */
-            int32_t f_q10 = 55 + ((cut_param * 460) / 100) + ((v->fenv_q15 * 240) >> 15);
-            if (f_q10 > 740) f_q10 = 740;
-            int32_t hp = osc - v->svf_lp - ((v->svf_bp * damp_q10) >> 10);
-            v->svf_bp += (hp * f_q10) >> 10;
-            v->svf_lp += (v->svf_bp * f_q10) >> 10;
-            /* Soft limit SVF state */
-            if (v->svf_bp > 65535) v->svf_bp = 65535;
-            if (v->svf_bp < -65535) v->svf_bp = -65535;
-
-            int32_t s = ((v->svf_lp * v->env_q15) >> 15);
-            s = (s * gain_q15) >> 9; /* -> Q23 scale (~2M FS) */
-            out[n * 2]     += s;
-            out[n * 2 + 1] += s;
-        }
-    }
-}
-
-static FM1_AUDIO_CODE void render_909(int32_t *out)
-{
-    for (unsigned i = 0; i < DRUM909_VOICES; ++i) {
-        struct d909_voice *v = &d909_v[i];
-        if (!v->active) continue;
-        unsigned t = v->track & 7U;
-        if (track_engine[t] != CFW_ENG_TR909) { v->active = 0; continue; }
-        int32_t punch = (int32_t)track_params[t][0];
-        int32_t snap  = (int32_t)track_params[t][1];
-        int32_t decay = (int32_t)track_params[t][2];
-        int32_t drive = (int32_t)track_params[t][3];
-        int32_t gain = ((int32_t)v->vel * 32000) / 127;
-
-        for (unsigned n = 0; n < FM1_BLOCK_FRAMES; ++n) {
-            int32_t s = 0;
-            v->age++;
-            if (v->type == 0) {
-                /* 909 Kick: rapid exponential pitch sweep + thumpy sine + transient click */
-                v->pitch_env = (v->pitch_env * 32610U) >> 15;
-                v->env = (v->env * (32710U + (uint32_t)(decay >> 2))) >> 15;
-                if (v->env < 12U) { v->active = 0; break; }
-                uint32_t cur_inc = v->inc + ((v->inc >> 4) * ((v->pitch_env * (uint32_t)(48 + punch)) >> 11));
-                v->ph += cur_inc;
-                int32_t body = fast_sin_q15(v->ph);
-                int32_t click = v->age < 90U ? ((int32_t)((next_noise() >> 16) - 32768U) * (int32_t)(90U - v->age)) >> 7 : 0;
-                s = ((body + (click * (32 + snap)) / 100) * (int32_t)v->env) >> 15;
-                s += (s * drive) >> 7;
-                if (s > 32767) s = 32767;
-                if (s < -32768) s = -32768;
-            } else if (v->type == 1) {
-                /* 909 Snare: dual triangle body + HPF crisp noise */
-                v->pitch_env = (v->pitch_env * 32400U) >> 15;
-                v->env = (v->env * (32630U + (uint32_t)(decay >> 1))) >> 15;
-                if (v->env < 12U) { v->active = 0; break; }
-                v->ph += v->inc + ((v->inc >> 6) * (v->pitch_env >> 10));
-                int32_t p = (int32_t)(v->ph >> 17);
-                int32_t tri = (p < 16384 ? p * 2 : (32767 - p) * 2) - 16384;
-                int32_t nz = (int32_t)(next_noise() >> 16) - 32768;
-                v->hp = nz - v->prev + ((v->hp * 26000) >> 15);
-                v->prev = nz;
-                int32_t npart = (v->hp * (45 + snap)) / 100;
-                s = (((tri >> 1) + npart) * (int32_t)v->env) >> 15;
-            } else if (v->type == 2 || v->type == 3) {
-                /* 909 CH / OH: 6 inharmonic metallic oscillators + HPF */
-                uint32_t mul = (v->type == 2) ? (32200U + (uint32_t)decay * 3U) : (32680U + (uint32_t)(decay >> 1));
-                v->env = (v->env * mul) >> 15;
-                if (v->env < 14U) { v->active = 0; break; }
-                v->ph += v->inc;
-                uint32_t x = v->ph;
-                int32_t metal = (((x >> 31) & 1U) ^ ((x >> 27) & 1U) ^ ((x >> 23) & 1U) ^ ((x >> 19) & 1U)) ? 18000 : -18000;
-                int32_t nz = ((int32_t)(next_noise() >> 17) - 16384);
-                int32_t mix = (metal + nz) >> 1;
-                v->hp = mix - v->prev + ((v->hp * 29000) >> 15);
-                v->prev = mix;
-                s = (v->hp * (int32_t)v->env) >> 15;
-            } else if (v->type == 4) {
-                /* 909 Clap: 3 micro bursts (every ~420 samples = ~9.5ms) + tail */
-                v->env = (v->env * (32600U + (uint32_t)decay)) >> 15;
-                if (v->env < 14U) { v->active = 0; break; }
-                int32_t nz = (int32_t)(next_noise() >> 16) - 32768;
-                v->lp += ((nz - v->lp) * 9000) >> 15;
-                int32_t bpf = v->lp - ((v->prev * 24000) >> 15);
-                v->prev = v->lp;
-                int32_t gate = 32767;
-                if (v->age < 1300U) {
-                    unsigned mod = v->age % 430U;
-                    gate = (mod < 210U) ? 32767 : 8000;
+            if (v->stage == 1U) {
+                v->env_q20 += 65536; /* ~0.36ms anti-click attack */
+                if (v->env_q20 >= 1048544) { v->env_q20 = 1048544; v->stage = 2U; }
+            } else if (v->stage == 3U) {
+                v->env_q20 -= rel_step;
+                if (v->env_q20 <= 0) {
+                    v->env_q20 = 0; v->active = 0; v->stage = 0; break;
                 }
-                s = (((bpf * gate) >> 15) * (int32_t)v->env) >> 15;
-            } else {
-                /* 909 Tom */
-                v->pitch_env = (v->pitch_env * 32640U) >> 15;
-                v->env = (v->env * (32660U + (uint32_t)decay)) >> 15;
-                if (v->env < 14U) { v->active = 0; break; }
-                v->ph += v->inc + ((v->inc >> 5) * (v->pitch_env >> 11));
-                s = (fast_sin_q15(v->ph) * (int32_t)v->env) >> 15;
             }
-            int32_t out_q23 = (s * gain) >> 8;
-            out[n * 2]     += out_q23;
-            out[n * 2 + 1] += out_q23;
+
+            if (v->pos >= v->end) {
+                if (v->loop_start < v->end && v->loop_start > 0U) {
+                    v->pos = v->loop_start;
+                    v->next_group = 0xFFFFFFFFU;
+                } else {
+                    v->active = 0; v->stage = 0; break;
+                }
+            }
+
+            int a = k250_sample_at(v, v->pos);
+            if (!v->active) break;
+            uint32_t pos2 = v->pos + 1U;
+            if (pos2 >= v->end) {
+                pos2 = (v->loop_start < v->end && v->loop_start > 0U) ? v->loop_start : v->pos;
+            }
+            int b = k250_sample_at(v, pos2);
+            if (!v->active) break;
+
+            int32_t interp = (a << 8) + (int32_t)(((int64_t)(b - a) * (int64_t)v->frac_q16) >> 8);
+            if (cut_q12 < 4096) {
+                v->lp_z += (int32_t)(((int64_t)(interp - v->lp_z) * cut_q12) >> 12);
+                interp = v->lp_z;
+            }
+
+            int32_t env_q15 = v->env_q20 >> 5;
+            int32_t sig = (int32_t)(((int64_t)interp * env_q15) >> 15);
+            sig = (int32_t)(((int64_t)sig * gain_q15) >> 15);
+
+            out[n * 2]     = clip24((int64_t)out[n * 2] + sig);
+            out[n * 2 + 1] = clip24((int64_t)out[n * 2 + 1] + sig);
+
+            uint32_t phase = v->frac_q16 + v->step_q16;
+            v->pos += phase >> 16;
+            v->frac_q16 = phase & 0xFFFFU;
         }
     }
 }
 
-static FM1_AUDIO_CODE void render_sid(int32_t *out)
-{
-    static FM1_AUDIO_DATA const uint8_t sid_arp_ofs[3] = {0, 4, 7};
-    for (unsigned i = 0; i < SID_VOICES; ++i) {
-        struct sid_voice *v = &sid_v[i];
-        if (!v->active) continue;
-        unsigned t = v->track & 7U;
-        if (track_engine[t] != CFW_ENG_C64_SID) { v->held = 0; v->stage = 3; }
-        int32_t pw_param = (int32_t)track_params[t][0];
-        int32_t arp_on   = track_params[t][3] > 20U;
-        int32_t ring_on  = track_params[t][3] > 55U;
-        int32_t rel_step = 48 - ((int32_t)track_params[t][2] * 40) / 100;
-        if (rel_step < 5) rel_step = 5;
-        int32_t f_q12 = 600 + ((int32_t)track_params[t][1] * 28);
-        int32_t gain_q15 = ((int32_t)v->vel * 16500) / 127;
-        uint32_t pw = 0x20000000U + ((uint32_t)pw_param * 0x01400000U);
-
-        for (unsigned n = 0; n < FM1_BLOCK_FRAMES; ++n) {
-            if (v->stage == 1) {
-                v->env_q15 += 2400;
-                if (v->env_q15 >= 32767) { v->env_q15 = 32767; v->stage = 2; }
-            } else if (v->stage == 2) {
-                if (v->env_q15 > 20000) v->env_q15 -= 16;
-            } else {
-                v->env_q15 -= rel_step;
-                if (v->env_q15 <= 0) { v->env_q15 = 0; v->active = 0; v->stage = 0; break; }
-            }
-            if (arp_on && ++v->arp_tick >= 882U) { /* 50 Hz PAL frame arp tick */
-                v->arp_tick = 0;
-                v->arp_idx = (uint8_t)((v->arp_idx + 1U) % 3U);
-                v->inc = midi_phase_inc((unsigned)v->note + sid_arp_ofs[v->arp_idx]);
-            }
-            v->ph += v->inc;
-            v->ph_mod += (v->inc >> 1) + (v->inc >> 3);
-            int32_t wave = (v->ph < pw) ? 28000 : -28000;
-            if (ring_on && (v->ph_mod & 0x80000000U)) wave = -wave;
-            v->lp += ((wave - v->lp) * f_q12) >> 12;
-            int32_t s = ((v->lp * v->env_q15) >> 15);
-            s = (s * gain_q15) >> 9;
-            out[n * 2]     += s;
-            out[n * 2 + 1] += s;
-        }
-    }
-}
-
-static FM1_AUDIO_CODE void render_granular(int32_t *out)
-{
-    int32_t has_audio = (ring_peak_l + ring_peak_r) > 300;
-    for (unsigned i = 0; i < GRAIN_VOICES; ++i) {
-        struct grain_voice *v = &grain_v[i];
-        if (!v->active) continue;
-        unsigned t = v->track & 7U;
-        if (track_engine[t] != CFW_ENG_GRANULAR) { v->held = 0; v->stage = 3; }
-        int32_t brt = 800 + (int32_t)track_params[t][0] * 30;
-        int32_t density_step = 48 + ((int32_t)(100 - track_params[t][2]) * 2);
-        int32_t gain_q15 = ((int32_t)v->vel * 19000) / 127;
-
-        for (unsigned n = 0; n < FM1_BLOCK_FRAMES; ++n) {
-            if (v->stage == 1) {
-                v->env_q15 += 1200;
-                if (v->env_q15 >= 32767) { v->env_q15 = 32767; v->stage = 2; }
-            } else if (v->stage == 3) {
-                v->env_q15 -= 16;
-                if (v->env_q15 <= 0) { v->env_q15 = 0; v->active = 0; v->stage = 0; break; }
-            }
-            v->win_q16 += (uint32_t)density_step;
-            if (v->win_q16 >= 65536U) {
-                v->win_q16 -= 65536U;
-                uint32_t scatter = (uint32_t)track_params[t][3] * 18U + 64U;
-                v->pos_q12 = ((ring_write_idx - 256U - (next_noise() % scatter)) & RING_MASK) << 12;
-            }
-            /* Smooth Hann-like triangle*sin window 0..32767 */
-            uint32_t widx = (v->win_q16 >> 8) & 255U;
-            uint32_t tri = widx < 128U ? (widx << 8) : ((255U - widx) << 8);
-            int32_t gl, gr;
-            if (has_audio) {
-                uint32_t idx = (v->pos_q12 >> 12) & RING_MASK;
-                uint32_t idx2 = (idx + 1U) & RING_MASK;
-                uint32_t frac = v->pos_q12 & 4095U;
-                int32_t l0 = ring_buf[idx * 2], l1 = ring_buf[idx2 * 2];
-                int32_t r0 = ring_buf[idx * 2 + 1], r1 = ring_buf[idx2 * 2 + 1];
-                gl = l0 + (((l1 - l0) * (int32_t)frac) >> 12);
-                gr = r0 + (((r1 - r0) * (int32_t)frac) >> 12);
-                if (v->rev) v->pos_q12 -= v->step_q12;
-                else v->pos_q12 += v->step_q12;
-            } else {
-                /* Self-generating harmonic pad grain when input ring is silent */
-                v->pos_q12 += (v->step_q12 << 4);
-                gl = fast_sin_q15(v->pos_q12 << 16) >> 1;
-                gr = fast_sin_q15((v->pos_q12 << 16) + 0x40000000U) >> 1;
-            }
-            gl = (gl * (int32_t)tri) >> 15;
-            gr = (gr * (int32_t)tri) >> 15;
-            v->lp_l += ((gl - v->lp_l) * brt) >> 12;
-            v->lp_r += ((gr - v->lp_r) * brt) >> 12;
-
-            int32_t out_l = (((v->lp_l * v->env_q15) >> 15) * gain_q15) >> 8;
-            int32_t out_r = (((v->lp_r * v->env_q15) >> 15) * gain_q15) >> 8;
-            out[n * 2]     += out_l;
-            out[n * 2 + 1] += out_r;
-        }
-    }
-}
-
-/* ============================================================================
- * Main Audio Post-Mix Hook (called inside FM1_AUDIO_CODE fm1_output_mix)
- * ============================================================================ */
 FM1_AUDIO_CODE void cfw_dsp_process(int32_t *output, unsigned master_gain_q7)
 {
     (void)master_gain_q7;
@@ -659,15 +415,10 @@ FM1_AUDIO_CODE void cfw_dsp_process(int32_t *output, unsigned master_gain_q7)
     ++block_counter;
     drain_midi_queue();
 
-    /* 1. Render active CFW synth engines & drums additively into output Q23 block */
-    render_va(output);
-    render_909(output);
-    render_sid(output);
-    render_granular(output);
+    /* 1. Render polyphonic pitched/looped K250 SEA5 voices additively into Q23 block */
+    render_k250(output);
 
-    /* 2. Feed stereo circular ring capture buffer at 22050 Hz (16-bit Q15 scaled from Q23) */
-    ring_peak_l = (ring_peak_l * 7) >> 3;
-    ring_peak_r = (ring_peak_r * 7) >> 3;
+    /* 2. Feed stereo circular ring capture buffer at 22050 Hz */
     for (unsigned n = 0; n < FM1_BLOCK_FRAMES; ++n) {
         if ((n & 1U) == (ring_downsample_tog & 1U)) {
             int32_t sl = output[n * 2] >> 8;
@@ -676,10 +427,6 @@ FM1_AUDIO_CODE void cfw_dsp_process(int32_t *output, unsigned master_gain_q7)
             if (sr > 32767) sr = 32767; else if (sr < -32768) sr = -32768;
             ring_buf[ring_write_idx * 2]     = (int16_t)sl;
             ring_buf[ring_write_idx * 2 + 1] = (int16_t)sr;
-            int32_t al = sl < 0 ? -sl : sl;
-            int32_t ar = sr < 0 ? -sr : sr;
-            if (al > ring_peak_l) ring_peak_l = al;
-            if (ar > ring_peak_r) ring_peak_r = ar;
             ring_write_idx = (ring_write_idx + 1U) & RING_MASK;
         }
     }
@@ -689,20 +436,18 @@ FM1_AUDIO_CODE void cfw_dsp_process(int32_t *output, unsigned master_gain_q7)
     unsigned punch = fx_cfg.punch_fx;
     if (punch != punch_latched_mode) {
         punch_latched_mode = (uint8_t)punch;
-        punch_step_blocks = 0;
         if (punch == CFW_PUNCH_STUTTER) {
-            /* Capture 1/16 note (~2756 frames @ 22.05k at 120BPM, capped to RING_FRAMES/2) */
             uint32_t win = (22050U * 15U) / (dsp_tempo_bpm ? dsp_tempo_bpm : 120U);
-            if (win > 2048U) win = 2048U;
+            if (win > 1536U) win = 1536U;
             if (win < 256U) win = 256U;
             punch_read_q16 = ((ring_write_idx - win) & RING_MASK) << 16;
-            punch_speed_q16 = 32768U; /* 1:1 @ 44.1->22.05k */
+            punch_speed_q16 = 32768U;
         } else if (punch == CFW_PUNCH_TAPE_STOP) {
             punch_read_q16 = ((ring_write_idx - 128U) & RING_MASK) << 16;
             punch_speed_q16 = 32768U;
         } else if (punch == CFW_PUNCH_HALF_TIME) {
             punch_read_q16 = ((ring_write_idx - 1024U) & RING_MASK) << 16;
-            punch_speed_q16 = 16384U; /* half speed! */
+            punch_speed_q16 = 16384U;
         } else if (punch == CFW_PUNCH_BIT_SCATTER) {
             punch_read_q16 = ((ring_write_idx - 512U) & RING_MASK) << 16;
             punch_speed_q16 = 32768U;
@@ -712,7 +457,7 @@ FM1_AUDIO_CODE void cfw_dsp_process(int32_t *output, unsigned master_gain_q7)
     if (punch == CFW_PUNCH_STUTTER || punch == CFW_PUNCH_HALF_TIME || punch == CFW_PUNCH_BIT_SCATTER) {
         uint32_t win = (22050U * 15U) / (dsp_tempo_bpm ? dsp_tempo_bpm : 120U);
         if (punch == CFW_PUNCH_BIT_SCATTER) win >>= 1;
-        if (win > 2048U) win = 2048U;
+        if (win > 1536U) win = 1536U;
         if (win < 256U) win = 256U;
         uint32_t loop_start = (ring_write_idx - win) & RING_MASK;
         for (unsigned n = 0; n < FM1_BLOCK_FRAMES; ++n) {
@@ -736,7 +481,7 @@ FM1_AUDIO_CODE void cfw_dsp_process(int32_t *output, unsigned master_gain_q7)
             uint32_t idx = (punch_read_q16 >> 16) & RING_MASK;
             int32_t l = ((int32_t)ring_buf[idx * 2]) << 8;
             int32_t r = ((int32_t)ring_buf[idx * 2 + 1]) << 8;
-            int32_t fade = (int32_t)(punch_speed_q16 >> 8); /* 128..0 */
+            int32_t fade = (int32_t)(punch_speed_q16 >> 8);
             output[n * 2]     = (int32_t)(((int64_t)l * fade) >> 7);
             output[n * 2 + 1] = (int32_t)(((int64_t)r * fade) >> 7);
             punch_read_q16 += punch_speed_q16;
@@ -754,24 +499,22 @@ FM1_AUDIO_CODE void cfw_dsp_process(int32_t *output, unsigned master_gain_q7)
         }
     }
 
-    /* 4. Apply Master Grit FX: Sidechain -> Overdrive -> Bitcrush -> 4-stage Phaser */
+    /* 4. Master Grit FX: Sidechain -> Overdrive -> Bitcrush -> 4-stage Phaser */
     unsigned do_sc     = fx_cfg.sidechain > 0;
     unsigned do_drive  = fx_cfg.drive > 0;
     unsigned do_crush  = fx_cfg.crush > 0;
     unsigned do_phaser = fx_cfg.phaser > 0;
-
     if (!do_sc && !do_drive && !do_crush && !do_phaser) return;
 
     uint32_t hold_period = do_crush ? (1U + ((uint32_t)fx_cfg.crush >> 3)) : 1U;
     uint32_t bit_shift   = do_crush ? (10U + (((uint32_t)fx_cfg.crush * 9U) / 100U)) : 0U;
-    int32_t drive_gain_q8 = 256 + ((int32_t)fx_cfg.drive * 640) / 100; /* 1.0x .. 3.5x */
+    int32_t drive_gain_q8 = 256 + ((int32_t)fx_cfg.drive * 640) / 100;
     int32_t ph_wet_q8 = ((int32_t)fx_cfg.phaser * 200) / 100;
 
     for (unsigned n = 0; n < FM1_BLOCK_FRAMES; ++n) {
         int32_t l = output[n * 2];
         int32_t r = output[n * 2 + 1];
 
-        /* Sidechain envelope follower & duck (~180 ms recovery) */
         if (sc_env_q15 > 0) {
             if (do_sc) {
                 int32_t gain_q15 = 32767 - sc_env_q15;
@@ -782,24 +525,19 @@ FM1_AUDIO_CODE void cfw_dsp_process(int32_t *output, unsigned master_gain_q7)
             if (sc_env_q15 < 0) sc_env_q15 = 0;
         }
 
-        /* Overdrive asymmetric Q23 soft-clipper */
         if (do_drive) {
             int64_t dl = ((int64_t)l * drive_gain_q8) >> 8;
             int64_t dr = ((int64_t)r * drive_gain_q8) >> 8;
-            /* Cubic soft clipper in normalized Q15 units (8388608 -> 256 in >>15) */
             int32_t xl = (int32_t)(dl >> 8);
             int32_t xr = (int32_t)(dr >> 8);
             if (xl > 32767) xl = 32767; else if (xl < -32768) xl = -32768;
             if (xr > 32767) xr = 32767; else if (xr < -32768) xr = -32768;
             int32_t x2l = (xl * xl) >> 15;
             int32_t x2r = (xr * xr) >> 15;
-            int32_t sl = xl - ((xl * x2l) >> 17);
-            int32_t sr = xr - ((xr * x2r) >> 17);
-            l = sl << 8;
-            r = sr << 8;
+            l = (xl - ((xl * x2l) >> 17)) << 8;
+            r = (xr - ((xr * x2r) >> 17)) << 8;
         }
 
-        /* Bitcrusher + Sample Rate Hold */
         if (do_crush) {
             if (++crush_cnt >= hold_period) {
                 crush_cnt = 0;
@@ -810,12 +548,10 @@ FM1_AUDIO_CODE void cfw_dsp_process(int32_t *output, unsigned master_gain_q7)
             r = crush_hold_r;
         }
 
-        /* 4-stage cascaded first-order Allpass Phaser */
         if (do_phaser) {
-            phaser_phase += 34000U; /* ~0.35 Hz LFO sweep */
-            int32_t lfo = fast_sin_q15(phaser_phase); /* -32767..+32767 */
-            int32_t coeff_q14 = 6000 + ((lfo * 5200) >> 15); /* ~0.05..0.68 */
-
+            phaser_phase += 34000U;
+            int32_t lfo = fast_sin_q15(phaser_phase);
+            int32_t coeff_q14 = 6000 + ((lfo * 5200) >> 15);
             int32_t xl = l + ((ap_fb_l * 3) >> 3);
             int32_t xr = r + ((ap_fb_r * 3) >> 3);
             for (unsigned st = 0; st < 4; ++st) {
@@ -838,6 +574,81 @@ FM1_AUDIO_CODE void cfw_dsp_process(int32_t *output, unsigned master_gain_q7)
 }
 
 /* ============================================================================
+ * K250 Flash Bank Slot Management (Control Task, under engine pause)
+ * ============================================================================ */
+void cfw_k250_unbind_all(void)
+{
+    k250_bank_ready = 0;
+    audio_barrier();
+    for (unsigned i = 0; i < K250_VOICES; ++i) k250_v[i].active = k250_v[i].stage = 0;
+    memset(k250_slots, 0, sizeof k250_slots);
+}
+
+void cfw_k250_bind_slot(unsigned slot, const uint8_t *data, uint32_t bytes,
+                        uint32_t frames, const char *name,
+                        uint8_t root_meta, uint8_t loop_meta)
+{
+    if (slot >= CFW_K250_SLOTS) return;
+    struct k250_slot_info *s = &k250_slots[slot];
+    memset(s, 0, sizeof *s);
+    if (!data || !frames || bytes < K250_CHUNK_BYTES) return;
+    s->data = data;
+    s->bytes = bytes;
+    s->frames = frames;
+    uint8_t root = root_meta & 0x7FU;
+    s->root_midi = (root >= 12U && root <= 108U) ? root : 60U;
+    s->half_rate = (root_meta >> 7) & 1U;
+    s->is_drum = (loop_meta == 255U) ? 1U : 0U;
+    if (loop_meta >= 1U && loop_meta <= 254U) {
+        uint32_t chunks = bytes / K250_CHUNK_BYTES;
+        uint32_t loop_chunk = (chunks * (uint32_t)loop_meta) / 255U;
+        if (loop_chunk >= chunks) loop_chunk = chunks > 1U ? chunks - 1U : 0U;
+        s->loop_start = loop_chunk * K250_CHUNK_FRAMES;
+        if (s->loop_start >= frames) s->loop_start = 0;
+    }
+    if (name && name[0]) {
+        for (unsigned i = 0; i < 15U && name[i]; ++i) s->name[i] = name[i];
+    } else {
+        memcpy(s->name, "K250 SLOT", 9);
+    }
+}
+
+void cfw_k250_bind_commit(void)
+{
+    audio_barrier();
+    k250_bank_ready = 1U;
+}
+
+unsigned cfw_k250_slot_active(unsigned slot)
+{
+    return (k250_bank_ready && slot < CFW_K250_SLOTS && k250_slots[slot].data) ? 1U : 0U;
+}
+
+unsigned cfw_k250_loaded_count(void)
+{
+    if (!k250_bank_ready) return 0;
+    unsigned n = 0;
+    for (unsigned i = 0; i < CFW_K250_SLOTS; ++i)
+        if (k250_slots[i].data) ++n;
+    return n;
+}
+
+const char *cfw_k250_slot_name(unsigned slot)
+{
+    if (slot == CFW_K250_SLOTS) return "DRUM KIT (36+)";
+    if (slot > CFW_K250_SLOTS || !k250_bank_ready || !k250_slots[slot].data) return "(EMPTY)";
+    return k250_slots[slot].name;
+}
+
+unsigned cfw_k250_active_voices(void)
+{
+    unsigned n = 0;
+    for (unsigned i = 0; i < K250_VOICES; ++i)
+        if (k250_v[i].active) ++n;
+    return n;
+}
+
+/* ============================================================================
  * Control API (safe from screen / control task)
  * ============================================================================ */
 void cfw_dsp_active_track_set(unsigned track) { if (track < 8U) active_ui_track = (uint8_t)track; }
@@ -846,11 +657,11 @@ unsigned cfw_dsp_active_track_get(void) { return active_ui_track; }
 void cfw_dsp_init(void)
 {
     for (unsigned t = 0; t < 8U; ++t) {
-        track_engine[t] = CFW_ENG_STOCK;
-        track_params[t][0] = 68;
-        track_params[t][1] = 35;
-        track_params[t][2] = 52;
-        track_params[t][3] = 40;
+        track_engine[t] = CFW_ENG_K250;
+        track_params[t][0] = (uint8_t)(t == 0U ? CFW_K250_SLOTS : (t < CFW_K250_SLOTS ? t : 0U));
+        track_params[t][1] = 92U; /* Cutoff */
+        track_params[t][2] = 45U; /* Release */
+        track_params[t][3] = 50U; /* Tune (0 st) */
     }
     fx_cfg.drive = 0;
     fx_cfg.crush = 0;
@@ -867,10 +678,7 @@ void cfw_dsp_init(void)
 
 void cfw_dsp_reset(void)
 {
-    for (unsigned i = 0; i < VA_VOICES; ++i) va_v[i].active = va_v[i].stage = 0;
-    for (unsigned i = 0; i < SID_VOICES; ++i) sid_v[i].active = sid_v[i].stage = 0;
-    for (unsigned i = 0; i < DRUM909_VOICES; ++i) d909_v[i].active = 0;
-    for (unsigned i = 0; i < GRAIN_VOICES; ++i) grain_v[i].active = grain_v[i].stage = 0;
+    for (unsigned i = 0; i < K250_VOICES; ++i) k250_v[i].active = k250_v[i].stage = 0;
     for (unsigned i = 0; i < 4; ++i) ap_l[i] = ap_r[i] = 0;
     ap_fb_l = ap_fb_r = sc_env_q15 = crush_hold_l = crush_hold_r = 0;
     wash_hpf_l = wash_hpf_r = wash_lp_l = wash_lp_r = 0;
@@ -891,7 +699,7 @@ void cfw_dsp_engine_set(unsigned track, unsigned engine)
 const char *cfw_dsp_engine_name(unsigned engine)
 {
     static const char *const names[CFW_ENG_COUNT] = {
-        "STOCK ENGINE", "VA POLY SYNTH", "TR-909 DRUMS", "C64 SID CHIP", "GRANULAR CLD"
+        "STOCK ENGINE", "K250 SAMPLER"
     };
     return engine < CFW_ENG_COUNT ? names[engine] : "STOCK ENGINE";
 }
@@ -904,30 +712,27 @@ unsigned cfw_dsp_param_get(unsigned track, unsigned idx)
 void cfw_dsp_param_set(unsigned track, unsigned idx, unsigned value)
 {
     if (track >= 8U || idx >= 4U) return;
-    if (value > 100U) value = 100U;
+    unsigned maxv = (track_engine[track] == CFW_ENG_K250 && idx == 0U) ? CFW_K250_SLOTS : 100U;
+    if (value > maxv) value = maxv;
     track_params[track][idx] = (uint8_t)value;
 }
 
 void cfw_dsp_param_edit(unsigned track, unsigned idx, int delta)
 {
     if (track >= 8U || idx >= 4U || !delta) return;
+    int maxv = (track_engine[track] == CFW_ENG_K250 && idx == 0U) ? (int)CFW_K250_SLOTS : 100;
     int v = (int)track_params[track][idx] + delta;
     if (v < 0) v = 0;
-    if (v > 100) v = 100;
+    if (v > maxv) v = maxv;
     track_params[track][idx] = (uint8_t)v;
 }
 
 const char *cfw_dsp_param_label(unsigned engine, unsigned idx)
 {
-    static const char *const va_l[4]   = {"CUTOFF", "RESO", "DECAY", "MORPH"};
-    static const char *const d909_l[4] = {"TUNE", "SNAP", "DECAY", "DRIVE"};
-    static const char *const sid_l[4]  = {"PULSE W", "FILTER", "DECAY", "ARP/RNG"};
-    static const char *const gr_l[4]   = {"BRIGHT", "DENS", "SIZE", "SCATTER"};
+    static const char *const k250_l[4]  = {"SLOT", "CUTOFF", "RELEASE", "TUNE"};
+    static const char *const stock_l[4] = {"MACRO1", "MACRO2", "MACRO3", "MACRO4"};
     if (idx >= 4U) return "";
-    if (engine == CFW_ENG_TR909) return d909_l[idx];
-    if (engine == CFW_ENG_C64_SID) return sid_l[idx];
-    if (engine == CFW_ENG_GRANULAR) return gr_l[idx];
-    return va_l[idx];
+    return engine == CFW_ENG_K250 ? k250_l[idx] : stock_l[idx];
 }
 
 FM1_AUDIO_CODE void cfw_dsp_fx_get(struct cfw_fx_state *out)
@@ -1019,7 +824,7 @@ void cfw_learn_clear(unsigned target)
 const char *cfw_learn_target_name(unsigned target)
 {
     static const char *const names[CFW_LEARN_TARGETS] = {
-        "NONE", "CUTOFF", "RESO", "DECAY", "MORPH",
+        "NONE", "SLOT", "CUTOFF", "RELEASE", "TUNE",
         "DRIVE", "CRUSH", "PHASER", "SIDECHN", "PUNCH FX", "FILL", "USB MON"
     };
     return target < CFW_LEARN_TARGETS ? names[target] : "NONE";
@@ -1029,7 +834,11 @@ static void apply_learned_cc(unsigned track_active, unsigned target, uint8_t val
 {
     unsigned pct = ((unsigned)val * 100U + 63U) / 127U;
     switch (target) {
-    case CFW_LEARN_CUTOFF: case CFW_LEARN_RESO: case CFW_LEARN_DECAY: case CFW_LEARN_MORPH:
+    case CFW_LEARN_CUTOFF:
+        cfw_dsp_param_set(track_active, 0U,
+            cfw_dsp_engine_get(track_active) == CFW_ENG_K250 ? ((unsigned)val * CFW_K250_SLOTS) / 127U : pct);
+        break;
+    case CFW_LEARN_RESO: case CFW_LEARN_DECAY: case CFW_LEARN_MORPH:
         cfw_dsp_param_set(track_active, target - CFW_LEARN_CUTOFF, pct); break;
     case CFW_LEARN_DRIVE:    fx_cfg.drive = (uint8_t)pct; break;
     case CFW_LEARN_CRUSH:    fx_cfg.crush = (uint8_t)pct; break;
@@ -1052,7 +861,6 @@ void cfw_learn_on_cc(unsigned track_active, uint8_t ch, uint8_t cc, uint8_t val)
     for (unsigned t = 1; t < CFW_LEARN_TARGETS; ++t) {
         if (learn_cc[t] == sig) apply_learned_cc(track_active, t, val);
     }
-    /* Built-in hardware performance CC quick map (CC 80..85) */
     if (cc == 80U) fx_cfg.drive = (uint8_t)(((unsigned)val * 100U) / 127U);
     else if (cc == 81U) fx_cfg.crush = (uint8_t)(((unsigned)val * 100U) / 127U);
     else if (cc == 82U) fx_cfg.phaser = (uint8_t)(((unsigned)val * 100U) / 127U);

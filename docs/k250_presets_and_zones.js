@@ -4777,66 +4777,61 @@ let activeDx7PatchIdx = 0;
     };
 
     const MS_STEINWAY = [
-      { note: 33, key: "sal_a1", tune: 6 },
-      { note: 36, key: "sal_c2", tune: 9 },
-      { note: 39, key: "sal_ds2", tune: 6 },
-      { note: 42, key: "sal_fs2", tune: 5 },
-      { note: 45, key: "sal_a2", tune: 2 },
-      { note: 48, key: "sal_c3", tune: 4 },
-      { note: 51, key: "sal_ds3", tune: 3 },
-      { note: 54, key: "sal_fs3", tune: 3 },
-      { note: 57, key: "sal_a3", tune: 0 },
-      { note: 60, key: "sal_c4", tune: 0 },
-      { note: 63, key: "sal_ds4", tune: -1 },
-      { note: 66, key: "sal_fs4", tune: 2 },
-      { note: 69, key: "sal_a4", tune: -1 },
-      { note: 72, key: "sal_c5", tune: -4 },
-      { note: 75, key: "sal_ds5", tune: -3 },
-      { note: 78, key: "sal_fs5", tune: -5 },
-      { note: 81, key: "sal_a5", tune: -7 },
-      { note: 84, key: "sal_c6", tune: -10 },
-      { note: 87, key: "sal_ds6", tune: -8 },
-      { note: 90, key: "sal_fs6", tune: -13 }
+      { note: 31, key: "st_g1piano", tune: -12 },
+      { note: 36, key: "st_c2piano", tune: -12 },
+      { note: 41, key: "st_f2piano", tune: -15 },
+      { note: 44, key: "st_g#2piano", tune: -12 },
+      { note: 48, key: "st_c3piano", tune: -33 },
+      { note: 53, key: "st_f3piano", tune: -12 },
+      { note: 61, key: "st_c#4piano", tune: -12 },
+      { note: 64, key: "st_e4piano", tune: -7 },
+      { note: 66, key: "st_f#4piano", tune: -10 },
+      { note: 70, key: "st_a#4piano", tune: -16 },
+      { note: 78, key: "st_f#5piano", tune: 4 },
+      { note: 83, key: "st_b5piano", tune: -21 },
+      { note: 91, key: "st_g#6piano", tune: -35 }
     ];
 
     const MS_HORN = [
-      { note: 46, key: "horn_c3horn", tune: -19 },
-      { note: 55, key: "horn_g3horn", tune: 1 },
-      { note: 62, key: "horn_d4horn", tune: -8 },
-      { note: 76, key: "horn_e5horn", tune: 0 },
-      { note: 84, key: "horn_c6horn", tune: -3 }
+      { note: 46, key: "horn_c3horn", tune: -10 },
+      { note: 50, key: "horn_d4horn", tune: -7 },
+      { note: 55, key: "horn_g3horn", tune: -3 },
+      { note: 76, key: "horn_e5horn", tune: -19 },
+      { note: 84, key: "horn_c6horn", tune: 24 }
     ];
 
     const MS_SAX = [
-      { note: 38, key: "bear_sax_d1", tune: 0 },
-      { note: 41, key: "bear_sax_f1", tune: -1 },
-      { note: 44, key: "bear_sax_ab1", tune: -1 },
-      { note: 47, key: "bear_sax_b1", tune: -1 },
-      { note: 50, key: "weresax_d2", tune: 0 },
-      { note: 53, key: "weresax_f2", tune: 0 },
-      { note: 56, key: "weresax_ab2", tune: 0 },
-      { note: 59, key: "weresax_b2", tune: 0 },
-      { note: 62, key: "weresax_d3", tune: 0 },
-      { note: 65, key: "weresax_f3", tune: -1 },
-      { note: 68, key: "weresax_ab3", tune: 0 },
-      { note: 71, key: "weresax_b3", tune: 1 },
-      { note: 74, key: "weresax_d4", tune: 0 },
-      { note: 77, key: "weresax_f4", tune: 0 },
-      { note: 80, key: "weresax_ab4", tune: 0 }
+      { note: 50, key: "wsax_d2", tune: 1 },
+      { note: 53, key: "wsax_f2", tune: 1 },
+      { note: 57, key: "wsax_a2", tune: -1 },
+      { note: 60, key: "wsax_c3", tune: 5 },
+      { note: 64, key: "wsax_e3", tune: 5 },
+      { note: 67, key: "wsax_g3", tune: -6 },
+      { note: 70, key: "wsax_bb3", tune: 1 },
+      { note: 74, key: "wsax_d4", tune: 6 },
+      { note: 77, key: "wsax_f4", tune: 7 },
+      { note: 80, key: "wsax_ab4", tune: 6 }
     ];
 
     const MS_PIPE = [
-      { note: 48, key: "vsco_organ_01", tune: -1 },
-      { note: 48, key: "vsco_organ_13", tune: -2 },
-      { note: 54, key: "vsco_organ_07", tune: -5 },
-      { note: 54, key: "vsco_organ_19", tune: 0 },
-      { note: 60, key: "vsco_organ_25", tune: 2 },
-      { note: 66, key: "vsco_organ_31", tune: 0 },
-      { note: 66, key: "vsco_organ_43", tune: 0 },
-      { note: 72, key: "vsco_organ_37", tune: 1 },
-      { note: 72, key: "vsco_organ_49", tune: -1 },
-      { note: 78, key: "vsco_organ_55", tune: 0 },
-      { note: 84, key: "vsco_organ_61", tune: 4 }
+      { note: 34, key: "pipe_as1pipe", tune: -10 },
+      { note: 36, key: "pipe_c1pipe", tune: -9 },
+      { note: 44, key: "pipe_gs2pipe", tune: -9 },
+      { note: 54, key: "pipe_fs4pipe", tune: 4 },
+      { note: 56, key: "pipe_gs3pipe", tune: -9 },
+      { note: 66, key: "pipe_fs6pipe", tune: 4 },
+      { note: 68, key: "pipe_gs4pipe", tune: -9 },
+      { note: 80, key: "pipe_gs5pipe", tune: -24 },
+      { note: 92, key: "pipe_gs6pipe", tune: 6 }
+    ];
+
+    const MS_B3_CLEAN = [
+      { note: 43, key: "b3emax_27200g3", tune: 36 },
+      { note: 55, key: "b3emax_27200g4", tune: 36 },
+      { note: 60, key: "b3emax_27200c5", tune: 33 },
+      { note: 67, key: "b3emax_31300g5", tune: -6 },
+      { note: 73, key: "b3emax_27200cs6", tune: 28 },
+      { note: 77, key: "b3emax_27200f6", tune: 32 }
     ];
 
     const MS_B3 = [
@@ -4864,11 +4859,12 @@ let activeDx7PatchIdx = 0;
     ];
 
     const MS_CLAV = [
-      { note: 41, key: "clav_clavinet_2_f4", tune: 2 },
+      { note: 29, key: "clav_clavinet_2_f3", tune: -7 },
+      { note: 41, key: "clav_clavinet_2_f4", tune: -6 },
       { note: 48, key: "clav_jv80clav_c4clav", tune: -14 },
-      { note: 53, key: "clav_clavinet_2_f5", tune: 4 },
-      { note: 60, key: "clav_jv80clav_c5clav", tune: -18 },
-      { note: 65, key: "clav_clavinet_2_f6rate", tune: 4 }
+      { note: 53, key: "clav_clavinet_2_f5", tune: -6 },
+      { note: 60, key: "clav_jv80clav_c5clav", tune: -14 },
+      { note: 65, key: "clav_clavinet_2_f6rate", tune: 7 }
     ];
 
     const MS_GTR_FULL = [
@@ -5047,15 +5043,8 @@ let activeDx7PatchIdx = 0;
       { note: 48, key: "f3r_abass_c3", tune: 1 }
     ];
     const MS_GRAND_STRINGS = [
-      { note: 30, key: "sso_cb_sus_fs1", tune: 1 },
-      { note: 40, key: "vsco_vlc_e1", tune: 12 },
-      { note: 47, key: "vsco_vlc_b1", tune: -5 },
-      { note: 48, key: "k2000_grand_strings_c3", tune: 0 },
-      { note: 55, key: "vsco_vla_g2", tune: 1 },
-      { note: 62, key: "vsco_vla_d3", tune: -2 },
-      { note: 69, key: "vsco_vln_a3", tune: -4 },
-      { note: 76, key: "vsco_vln_e4", tune: -1 },
-      { note: 83, key: "vsco_vln_b4", tune: -6 }
+      { note: 48, key: "k2000_grand_strings_c3", tune: 5 },
+      { note: 60, key: "strings_swell", tune: 5 }
     ];
     const MS_FLUTE = [
       { note: 60, key: "vsco_flt_c3", tune: 3 },
@@ -5268,11 +5257,7 @@ let activeDx7PatchIdx = 0;
       { note: 108, key: "vsco_glock_c7", tune: -24 }
     ];
     const MS_TIMPANI = [
-      { note: 36, key: "hq_tmp_c1", tune: 35 },
-      { note: 41, key: "vsco_tmp_1", tune: -77 },
-      { note: 42, key: "hq_tmp_fs1", tune: 81 },
-      { note: 47, key: "vsco_tmp_2", tune: 52 },
-      { note: 48, key: "hq_tmp_c2", tune: -77 }
+      { note: 48, key: "orch_timpani", tune: 14 }
     ];
 
     function findClosestSample(msList, targetMidi, fallbackKey) {
@@ -5313,17 +5298,17 @@ let activeDx7PatchIdx = 0;
         window.__currentMonoKey = null;
       }
 
-      // 1. Acoustic Concert Pianos (20-Zone Stereo Salamander Concert Grand w/ 7.2s Singing Sustain + Damper Pedal)
+      // 1. Acoustic Concert Pianos (13-Zone Authentic K250 Steinway st_*piano w/ Unlooped Natural Decay)
       if (type === "piano") {
-        const sampleInfo = findClosestSample(MS_STEINWAY, effMidi, "sal_c4");
+        const sampleInfo = findClosestSample(MS_STEINWAY, effMidi, "st_e4piano");
         const ratio = Math.pow(2, (effMidi - sampleInfo.baseNote) / 12);
-        const hiTame = effMidi >= 79 ? 0.82 : (effMidi >= 72 ? 0.92 : 1.00);
-        const pCut = effMidi >= 76 ? 10500 : (p.cut || 15500);
+        const hiTame = effMidi >= 79 ? 0.84 : (effMidi >= 72 ? 0.92 : 1.00);
+        const pCut = effMidi >= 76 ? 10500 : (p.cut || 14500);
         playSamplerVoice({
           key: sampleInfo.key, midiNote, pitchRatio: ratio, velocity: velocity * hiTame,
-          attack: Math.max(0.004, Math.min(0.006, p.att || 0.004)), decay: Math.max(p.dec || 7.2, 6.8),
+          attack: Math.max(0.004, Math.min(0.006, p.att || 0.004)), decay: Math.max(p.dec || 5.2, 4.8),
           cutoff: pCut, filterType: p.filt, res: p.res, detune: (p.det || 0) + (sampleInfo.tune || 0),
-          canLoop: false, naturalSustain: true, allowPedal: true, releaseTime: 0.58
+          canLoop: false, naturalSustain: true, allowPedal: true, releaseTime: 0.48
         });
 
       // 2. Lush Stereo Symphonic Strings (VSCO-2-CE Stereo Vibrato Sections + L/R Ensemble Spread)
@@ -5367,7 +5352,7 @@ let activeDx7PatchIdx = 0;
           playK250StringVoice(midiNote, effMidi, velocity, p);
         }
 
-      // 3. Acoustic Brass & French Horn Sections (Chromatic FluidR3 Trumpet/Trombone/Tuba + Warm Dynamic Lip Envelope + Crisp Staccato)
+      // 3. Acoustic Brass & French Horn Sections (Songs 1-3 Orchestral/Jazz Brass Routing)
       } else if (type === "horns") {
         const pName = (p && p.name) || "";
         const isTuba = pName.includes("TUBA") || p.id === 112 || p.id === 133;
@@ -5406,19 +5391,19 @@ let activeDx7PatchIdx = 0;
           canLoop: !isStab, sustainHold: !isStab, naturalSustain: isStab, releaseTime: rel
         });
 
-      // 4. Woodwinds & Reeds (Real Multi-Sampled Flutes, Oboes, Clarinets, Bassoons, Saxophones)
+      // 4. Woodwinds & Reeds (Warm Acoustic Sax wsax_* + Sampled Winds for Songs 1-3)
       } else if (type === "winds") {
         const pName = (p && p.name) || "";
         const isSax = pName.includes("SAX") || (p.id >= 150 && p.id <= 154);
         if (isSax) {
-          const sampleInfo = findClosestSample(MS_SAX, effMidi, "weresax_d3");
+          const sampleInfo = findClosestSample(MS_SAX, effMidi, "wsax_g3");
           const ratio = Math.pow(2, (effMidi - sampleInfo.baseNote) / 12);
           playSamplerVoice({
             key: sampleInfo.key, midiNote, pitchRatio: ratio, velocity: velocity * 1.02,
-            attack: 0.022, decay: 5.2, cutoff: 5200, filterType: "lowpass", res: 0.65,
+            attack: 0.016, decay: 4.4, cutoff: 8800, filterType: "lowpass", res: 0.65,
             detune: (p.det || 0) + (sampleInfo.tune || 0),
-            vibratoRate: p.vibR || 5.2, vibratoDepth: p.vibD || 11, vibratoDelay: 0.24,
-            canLoop: false, naturalSustain: true, releaseTime: 0.28
+            vibratoRate: p.vibR || 0, vibratoDepth: p.vibD || 0,
+            canLoop: true, sustainHold: true, stereoEnsemble: false, releaseTime: 0.24
           });
         } else {
           let zoneTable = MS_FLUTE;
@@ -5447,16 +5432,16 @@ let activeDx7PatchIdx = 0;
           }
         }
 
-      // 5. Tonewheel & Pipe Organs
+      // 5. K250 Tonewheel B3 & Pipe Organs (100% Sampled K250/Emax B3 & Pipe ROM)
       } else if (type === "b3") {
         const isPipe = p.name.includes("PIPE") || p.name.includes("CATHEDRAL") || p.name.includes("CHURCH") || p.name.includes("BAROQUE") || p.name.includes("GOTHIC");
         const isRockDist = p.name.includes("ROCK") || p.name.includes("DIST") || p.name.includes("LORD") || p.name.includes("HEAVY");
         if (isPipe) {
-          const sampleInfo = findClosestSample(MS_PIPE, effMidi, "vsco_organ_25");
+          const sampleInfo = findClosestSample(MS_PIPE, effMidi, "pipe_gs3pipe");
           const ratio = Math.pow(2, (effMidi - sampleInfo.baseNote) / 12);
           playSamplerVoice({
             key: sampleInfo.key, midiNote, pitchRatio: ratio, velocity,
-            attack: p.att, decay: Math.max(p.dec || 4.0, 3.8), cutoff: p.cut || 15000, filterType: p.filt, res: p.res, detune: (p.det || 0) + (sampleInfo.tune || 0),
+            attack: p.att || 0.02, decay: Math.max(p.dec || 4.0, 3.8), cutoff: p.cut || 15000, filterType: p.filt, res: p.res, detune: (p.det || 0) + (sampleInfo.tune || 0),
             vibratoRate: p.vibR, vibratoDepth: p.vibD,
             canLoop: true, sustainHold: true, releaseTime: 0.24
           });
@@ -5464,14 +5449,20 @@ let activeDx7PatchIdx = 0;
           const sampleInfo = findClosestSample(MS_B3, effMidi, "b3dist_distb3_c3");
           const ratio = Math.pow(2, (effMidi - sampleInfo.baseNote) / 12);
           playSamplerVoice({
-            key: sampleInfo.key, midiNote, pitchRatio: ratio, velocity: velocity * 0.85,
-            attack: p.att, decay: p.dec, cutoff: p.cut, filterType: p.filt, res: p.res, detune: (p.det || 0) + (sampleInfo.tune || 0),
+            key: sampleInfo.key, midiNote, pitchRatio: ratio, velocity: velocity * 0.92,
+            attack: p.att || 0.005, decay: p.dec || 3.8, cutoff: p.cut || 11000, filterType: p.filt, res: p.res, detune: (p.det || 0) + (sampleInfo.tune || 0),
             vibratoRate: p.vibR, vibratoDepth: p.vibD,
             canLoop: true, sustainHold: true, releaseTime: 0.14
           });
-          playHammondB3Voice(midiNote, effMidi, velocity * 0.45, p);
         } else {
-          playHammondB3Voice(midiNote, effMidi, velocity, p);
+          const sampleInfo = findClosestSample(MS_B3_CLEAN, effMidi, "b3emax_27200c5");
+          const ratio = Math.pow(2, (effMidi - sampleInfo.baseNote) / 12);
+          playSamplerVoice({
+            key: sampleInfo.key, midiNote, pitchRatio: ratio, velocity: velocity * 0.95,
+            attack: p.att || 0.005, decay: Math.max(p.dec || 3.6, 3.4), cutoff: p.cut || 9500, filterType: p.filt, res: p.res, detune: (p.det || 0) + (sampleInfo.tune || 0),
+            vibratoRate: p.vibR, vibratoDepth: p.vibD,
+            canLoop: true, sustainHold: true, releaseTime: 0.16
+          });
         }
 
       // 6. Electric Pianos (1977 Stereo Rhodes MK I Stage 73)
@@ -5514,37 +5505,47 @@ let activeDx7PatchIdx = 0;
         let gTable = MS_GTR_FULL;
         const isJazzGtr = p.name.includes("JAZZ") || p.id === 189;
         const isAcGtr = p.id === 185 || p.id === 186 || p.id === 187 || p.name.includes("NYLON") || p.name.includes("CLASSICAL");
-        const isDist = p.name.includes("OVERDRIVEN") || p.name.includes("DISTORTED") || p.id === 191 || p.id === 192;
-        if (isJazzGtr && typeof MS_GTR_JAZZ !== "undefined") gTable = MS_GTR_JAZZ;
+        const isMuteMetal = (p.id === 190 && window.__k250DemoExtra === 99);
+        const isDist = isMuteMetal || p.name.includes("OVERDRIVEN") || p.name.includes("DISTORTED") || p.id === 191 || p.id === 192;
+        const isPowerChord = p.id === 192 || p.name.includes("DISTORTED");
+        const isRockLead = p.name.includes("OVERDRIVEN") || p.id === 191;
+        if (p.name.includes("MUTED") || p.id === 190) gTable = MS_GTR_MUTE;
+        else if (isJazzGtr && typeof MS_GTR_JAZZ !== "undefined") gTable = MS_GTR_JAZZ;
         else if (isAcGtr && typeof MS_GTR_ACOUSTIC !== "undefined") gTable = MS_GTR_ACOUSTIC;
-        else if ((p.name.includes("STRAT") || p.id === 188 || p.id === 193) && typeof MS_GTR_FULL !== "undefined") gTable = MS_GTR_FULL;
-        else if ((isDist || p.name.includes("ROCK")) && typeof MS_GTR_ELECTRIC !== "undefined") gTable = MS_GTR_ELECTRIC;
+        else if ((isDist || isPowerChord || isRockLead || p.name.includes("ROCK") || p.name.includes("STRAT") || p.id === 188 || p.id === 193) && typeof MS_GTR_FULL !== "undefined") gTable = MS_GTR_FULL;
         else if (p.name.includes("HARM") || p.id === 194) gTable = MS_GTR_HARM;
-        else if (p.name.includes("MUTED") || p.id === 190) gTable = MS_GTR_MUTE;
 
         const sampleInfo = findClosestSample(gTable, effMidi, gTable[0].key);
         const ratio = Math.pow(2, (effMidi - sampleInfo.baseNote) / 12);
-        const isRockLead = p.name.includes("OVERDRIVEN") || p.id === 191;
+        const metalScoop = (isRockLead && window.__k250DemoExtra === 98) ? -140 : ((isRockLead && velocity >= 0.85) ? -45 : 0);
 
         playSamplerVoice({
           key: sampleInfo.key,
           midiNote,
           pitchRatio: ratio,
-          velocity: isDist ? velocity * 0.72 : (isJazzGtr ? velocity * 0.98 : velocity * 0.98),
-          attack: isJazzGtr ? 0.004 : (p.att || 0.004),
-          decay: isDist ? 3.8 : (isJazzGtr ? 4.8 : Math.max(p.dec || 3.2, 3.0)),
-          cutoff: isDist ? 6200 : (isJazzGtr ? 5400 : (p.cut || 13000)),
+          velocity: isDist ? velocity * 0.96 : velocity * 0.98,
+          attack: isMuteMetal ? 0.0015 : (isJazzGtr ? 0.004 : (p.att || 0.004)),
+          decay: isMuteMetal ? 0.32 : (isDist ? 4.2 : (isJazzGtr ? 4.8 : Math.max(p.dec || 3.2, 3.0))),
+          cutoff: isDist ? (isMuteMetal ? 5600 : 6200) : (isJazzGtr ? 5400 : (p.cut || 13000)),
           filterType: "lowpass",
-          res: isDist ? 1.4 : (isJazzGtr ? 0.55 : (p.res || 1.2)),
+          res: isDist ? 1.15 : (isJazzGtr ? 0.55 : (p.res || 1.2)),
           detune: (p.name.includes("12-STRING") ? 4 : (p.det || 0)) + (sampleInfo.tune || 0),
-          vibratoRate: isRockLead ? 5.4 : (isJazzGtr ? 4.6 : 0),
-          vibratoDepth: isRockLead ? 12 : (isJazzGtr ? 5 : 0),
-          vibratoDelay: isRockLead ? 0.22 : (isJazzGtr ? 0.38 : 0),
+          vibratoRate: isRockLead ? 5.6 : (isJazzGtr ? 4.6 : 0),
+          vibratoDepth: isRockLead ? 15 : (isJazzGtr ? 5 : 0),
+          vibratoDelay: isRockLead ? 0.16 : (isJazzGtr ? 0.38 : 0),
+          pitchScoopCents: metalScoop,
+          pitchScoopDur: 0.055,
           canLoop: false,
-          naturalSustain: true,
+          naturalSustain: !isMuteMetal,
+          naturalRing: isPowerChord || isRockLead,
+          ringExtra: isPowerChord ? 0.42 : (isRockLead ? 0.25 : 0),
+          maxDemoRelease: isPowerChord ? 0.72 : (isRockLead ? 0.52 : 0.45),
+          smoothEnvelope: isPowerChord || isRockLead,
+          sustainLevel: isPowerChord ? 0.90 : 0.88,
+          stereoEnsemble: false,
           jazzGuitarFx: isJazzGtr,
           rockDistFx: isDist,
-          releaseTime: isDist ? 0.22 : (isJazzGtr ? 0.42 : 0.16)
+          releaseTime: isMuteMetal ? 0.095 : (isPowerChord ? 0.48 : (isRockLead ? 0.36 : (isJazzGtr ? 0.42 : 0.16)))
         });
 
         // 12-String Shimmer Octave Layer
@@ -5592,7 +5593,17 @@ let activeDx7PatchIdx = 0;
             canLoop: false, naturalSustain: true, releaseTime: 0.24
           });
         } else {
-          playAuthenticBassVoice(midiNote, effMidi, velocity, p);
+          const bMidi = effMidi + 12;
+          const isSynthSub = p.id === 202 || p.id === 203 || p.id === 204 || p.id === 205 || p.id === 207;
+          const sampleInfo = findClosestSample(MS_GTR_ELECTRIC, bMidi, "bg_el_e3");
+          const ratio = Math.pow(2, (effMidi - sampleInfo.baseNote) / 12);
+          playSamplerVoice({
+            key: sampleInfo.key, midiNote, pitchRatio: ratio, velocity: velocity * 1.15,
+            attack: 0.002, decay: Math.max(p.dec || 2.8, 2.4),
+            cutoff: isSynthSub ? 1600 : (p.cut || 3600), res: isSynthSub ? 1.8 : 1.0,
+            detune: (p.det || 0) + (sampleInfo.tune || 0),
+            canLoop: false, naturalSustain: true, releaseTime: 0.24
+          });
         }
 
       // 10. Choirs & Vocal Ensembles
@@ -5670,16 +5681,27 @@ let activeDx7PatchIdx = 0;
 
       // 14. Acoustic Drums, TR-808, TR-909 & Percussion Sets
       } else if (type === "drums") {
-        if (p.id === 238 || (p.name.includes("808") && p.name.includes("KIT"))) {
-          play808Drum(effMidi, velocity);
-          return;
-        }
         playAcousticDrumKitVoice(midiNote, effMidi, velocity, p);
 
       } else if (type === "fm") {
-        playFmSynth(effMidi, velocity, midiNote);
+        const sampleInfo = findClosestSample(MS_EP, effMidi, "jrhodes_50");
+        const ratio = Math.pow(2, (effMidi - sampleInfo.baseNote) / 12);
+        playSamplerVoice({
+          key: sampleInfo.key, midiNote, pitchRatio: ratio, velocity: velocity * 1.04,
+          attack: 0.002, decay: 3.4, cutoff: 14500, filterType: "lowpass", res: 0.8,
+          detune: (p.det || 0) + (sampleInfo.tune || 0),
+          canLoop: false, naturalSustain: true, allowPedal: true, releaseTime: 0.34
+        });
       } else if (type === "303") {
-        play303Bass(effMidi, velocity, midiNote);
+        const bMidi = effMidi + 12;
+        const sampleInfo = findClosestSample(MS_GTR_ELECTRIC, bMidi, "bg_el_e3");
+        const ratio = Math.pow(2, (effMidi - sampleInfo.baseNote) / 12);
+        playSamplerVoice({
+          key: sampleInfo.key, midiNote, pitchRatio: ratio, velocity: velocity * 1.12,
+          attack: 0.002, decay: 2.2, cutoff: 2200, filterType: "lowpass", res: 2.4,
+          detune: (p.det || 0) + (sampleInfo.tune || 0),
+          canLoop: false, naturalSustain: true, releaseTime: 0.18
+        });
       }
     }
 
@@ -6667,44 +6689,14 @@ let activeDx7PatchIdx = 0;
         return;
       }
 
-      // D. Castanets & Spanish Wood - ID 224
+      // D. Castanets & Spanish Wood - ID 224 (100% Sampled K250 Percussion)
       if (p.id === 224 || name.includes("CASTANETS")) {
-        const hits = isBlack ? [0, 0.048] : [0]; // Double Flamenco clack on black keys
-        const baseFreq = pc === 2 || pc === 7 ? 2150 : (pc === 4 || pc === 9 ? 980 : 1480);
-        const oscs = [];
-        const gains = [];
-        hits.forEach((dt, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(baseFreq * (1 + idx * 0.06), t + dt);
-          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.65, t + dt + 0.035);
-          gain.gain.setValueAtTime(0.001, t);
-          gain.gain.setValueAtTime(vel * 0.88, t + dt);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.145);
-          osc.connect(gain); gain.connect(getTrackBusNode(3));
-          osc.start(t + dt); osc.stop(t + dt + 0.155);
-          oscs.push(osc); gains.push(gain);
-
-          const nBuf = get808NoiseBuffer();
-          if (nBuf) {
-            const nSrc = audioCtx.createBufferSource(); nSrc.buffer = nBuf;
-            const bp = audioCtx.createBiquadFilter();
-            bp.type = "bandpass"; bp.frequency.setValueAtTime(baseFreq * 1.35, t + dt); bp.Q.setValueAtTime(2.6, t + dt);
-            const nGain = audioCtx.createGain();
-            nGain.gain.setValueAtTime(0.001, t);
-            nGain.gain.setValueAtTime(vel * 0.72, t + dt);
-            nGain.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.058);
-            nSrc.connect(bp); bp.connect(nGain); nGain.connect(getTrackBusNode(3));
-            nSrc.start(t + dt); nSrc.stop(t + dt + 0.065);
-            oscs.push(nSrc); gains.push(nGain);
-          }
-        });
-        registerActiveVoice(midiNote, new ActiveVoice({ note: midiNote, src: oscs, gain: gains, stopTime: t + 0.18, releaseTime: 0.05 }), 0.2);
+        const castBank = ["k25_rek1", "k25_sagat1", "k25_sagat2", "k25_rek2", "k25_sagat3", "k2k_clap", "k25_rek3", "k25_sagat1", "k25_rek4", "k25_sagat2", "k2k_cowbell", "k25_rek5"];
+        triggerSample(castBank[pc], isBlack ? 1.38 : 1.24, 0.35, 13000, 1.05);
         return;
       }
 
-      // E. Orchestral Tambourine - ID 225
+      // E. Orchestral Tambourine - ID 225 (100% Sampled K250 Percussion)
       if (p.id === 225 || name.includes("TAMBOURINE")) {
         const sagats = ["k25_sagat1", "k25_sagat2", "k25_sagat3"];
         if (isBlack) {
@@ -6713,179 +6705,47 @@ let activeDx7PatchIdx = 0;
           triggerSample(sagats[pc % sagats.length], 1.1 + (pc * 0.02), 0.75, 16000, 0.95);
           triggerSample("k2k_shaker", 1.15, 0.45, 16000, 0.8);
         }
-        const nBuf = get808NoiseBuffer();
-        if (nBuf) {
-          const nSrc = audioCtx.createBufferSource(); nSrc.buffer = nBuf;
-          const hp = audioCtx.createBiquadFilter();
-          hp.type = "highpass"; hp.frequency.setValueAtTime(6200, t);
-          const nGain = audioCtx.createGain();
-          nGain.gain.setValueAtTime(vel * 0.36, t);
-          nGain.gain.exponentialRampToValueAtTime(0.0001, t + (isBlack ? 0.24 : 0.11));
-          nSrc.connect(hp); hp.connect(nGain); nGain.connect(getTrackBusNode(3));
-          nSrc.start(t); nSrc.stop(t + 0.28);
-          registerActiveVoice(midiNote, new ActiveVoice({ note: midiNote, src: nSrc, gain: nGain, stopTime: t + 0.28, releaseTime: 0.06 }), 0.3);
-        }
         return;
       }
 
-      // F. TR-909 Dance Kit - ID 239 (Authentic Hybrid Analog + Crisp PCM House Kit)
+      // F. K250 Dance Kit - ID 239 (100% Sampled K2K/K25 PCM Percussion)
       if (p.id === 239 || name.includes("909")) {
-        const role909 = [1, 10, 2, 5, 7, 3, 8, 4, 9, 11, 6, 3][pc];
-        const oscs = [], gains = [];
-        if (role909 === 1) { // 909 Kick (hard pitch snap + punchy attack click)
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(175, t);
-          osc.frequency.exponentialRampToValueAtTime(52, t + 0.015);
-          osc.frequency.exponentialRampToValueAtTime(42, t + 0.32);
-          gain.gain.setValueAtTime(vel * 0.85, t);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
-          osc.connect(gain); gain.connect(getTrackBusNode(3));
-          osc.start(t); osc.stop(t + 0.38);
-          oscs.push(osc); gains.push(gain);
-        } else if (role909 === 2) { // 909 Snare (bright crisp white noise + dual shell)
-          const osc = audioCtx.createOscillator();
-          const oGain = audioCtx.createGain();
-          osc.type = "triangle"; osc.frequency.setValueAtTime(205, t);
-          osc.frequency.exponentialRampToValueAtTime(140, t + 0.06);
-          oGain.gain.setValueAtTime(vel * 0.42, t);
-          oGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-          osc.connect(oGain); oGain.connect(getTrackBusNode(3));
-          osc.start(t); osc.stop(t + 0.14);
-          oscs.push(osc); gains.push(oGain);
-          const nBuf = get808NoiseBuffer();
-          if (nBuf) {
-            const nSrc = audioCtx.createBufferSource(); nSrc.buffer = nBuf;
-            const hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.setValueAtTime(2900, t);
-            const nGain = audioCtx.createGain();
-            nGain.gain.setValueAtTime(vel * 0.55, t);
-            nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
-            nSrc.connect(hp); hp.connect(nGain); nGain.connect(getTrackBusNode(3));
-            nSrc.start(t); nSrc.stop(t + 0.22);
-            oscs.push(nSrc); gains.push(nGain);
-          }
-        } else if (role909 === 3 || role909 === 4) { // 909 CH / OH with choke
-          if (role909 === 3 && active909OpenHatGain) {
-            try {
-              active909OpenHatGain.gain.cancelScheduledValues(t);
-              active909OpenHatGain.gain.setValueAtTime(Math.max(0.0001, active909OpenHatGain.gain.value), t);
-              active909OpenHatGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.01);
-            } catch (e) {}
-            active909OpenHatGain = null;
-          }
-          const nBuf = get808NoiseBuffer();
-          if (nBuf) {
-            const nSrc = audioCtx.createBufferSource(); nSrc.buffer = nBuf;
-            const hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.setValueAtTime(7200, t);
-            const nGain = audioCtx.createGain();
-            const dur = role909 === 4 ? 0.34 : 0.055;
-            nGain.gain.setValueAtTime(vel * 0.45, t);
-            nGain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-            nSrc.connect(hp); hp.connect(nGain); nGain.connect(getTrackBusNode(3));
-            nSrc.start(t); nSrc.stop(t + dur + 0.03);
-            if (role909 === 4) active909OpenHatGain = nGain;
-            oscs.push(nSrc); gains.push(nGain);
-          }
-        } else if (role909 === 5) { // 909 House Clap
-          triggerSample("k25_clap1", 1.08, 0.45, 16000, 1.1);
-          return;
-        } else if (role909 === 7 || role909 === 8 || role909 === 9) { // 909 Toms
-          const baseF = role909 === 7 ? 115 : (role909 === 8 ? 165 : 230);
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(baseF * 1.65, t);
-          osc.frequency.exponentialRampToValueAtTime(baseF, t + 0.16);
-          gain.gain.setValueAtTime(vel * 0.62, t);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-          osc.connect(gain); gain.connect(getTrackBusNode(3));
-          osc.start(t); osc.stop(t + 0.30);
-          oscs.push(osc); gains.push(gain);
-        } else { // 909 Ride / Crash / Rim
-          triggerSample(role909 === 11 ? "k2k_ride" : "k2k_clap", role909 === 10 ? 1.45 : 1.12, 0.85, 16000, 0.95);
-          return;
-        }
-        registerActiveVoice(midiNote, new ActiveVoice({ note: midiNote, src: oscs, gain: gains, stopTime: t + 0.45, releaseTime: 0.08 }), 0.5);
+        const danceBank = ["drum_kick", "k2k_snare2", "k2k_spacesnr", "k25_clap1", "k2k_snare3", "k2k_tom1", "k2k_hihat1", "k2k_tom2", "k2k_hihat2", "k2k_tom2", "k2k_cymbal1", "k2k_ride"];
+        triggerSample(danceBank[pc], pc === 0 ? 0.95 : 1.06, 1.1, 15000, 1.08);
         return;
       }
 
-      // G. Latin Congas & Bongos - ID 241 (Uses embedded k25_* hand-percussion + resonant Conga/Bongo membrane)
+      // G. Latin Congas & Bongos - ID 241 (Pure Sampled k25_* / k2k_* Hand Percussion)
       if (p.id === 241 || name.includes("CONGAS") || name.includes("BONGOS")) {
         const latinBank = [
-          { key: "k25_dohola1", ratio: 0.92, f0: 210, f1: 142 },
-          { key: "k25_dohola2", ratio: 1.08, f0: 295, f1: 205 },
-          { key: "k25_davol1", ratio: 0.88, f0: 175, f1: 118 },
-          { key: "k25_dof1", ratio: 1.05, f0: 260, f1: 185 },
-          { key: "k25_zarb1", ratio: 1.12, f0: 340, f1: 240 },
-          { key: "k25_rek1", ratio: 1.0, f0: 410, f1: 310 },
-          { key: "k25_tabla1rak", ratio: 1.06, f0: 380, f1: 280 },
-          { key: "k2k_cowbell", ratio: 1.0, f0: 0, f1: 0 },
-          { key: "k25_dohola3", ratio: 1.22, f0: 320, f1: 225 },
-          { key: "k2k_shaker", ratio: 1.05, f0: 0, f1: 0 },
-          { key: "k25_zarb3", ratio: 1.28, f0: 460, f1: 340 },
-          { key: "k25_sagat1", ratio: 1.0, f0: 0, f1: 0 }
+          { key: "k25_dohola1", ratio: 0.92 },
+          { key: "k25_dohola2", ratio: 1.08 },
+          { key: "k25_davol1", ratio: 0.88 },
+          { key: "k25_dof1", ratio: 1.05 },
+          { key: "k25_zarb1", ratio: 1.12 },
+          { key: "k25_rek1", ratio: 1.0 },
+          { key: "k25_tabla1rak", ratio: 1.06 },
+          { key: "k2k_cowbell", ratio: 1.0 },
+          { key: "k25_dohola3", ratio: 1.22 },
+          { key: "k2k_shaker", ratio: 1.05 },
+          { key: "k25_zarb3", ratio: 1.28 },
+          { key: "k25_sagat1", ratio: 1.0 }
         ];
         const entry = latinBank[pc];
         triggerSample(entry.key, entry.ratio, 1.4, 9500, 1.9);
-        if (entry.f0 > 0) {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(entry.f0, t);
-          osc.frequency.exponentialRampToValueAtTime(entry.f1, t + 0.045);
-          gain.gain.setValueAtTime(vel * 0.45, t);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
-          const lp = audioCtx.createBiquadFilter();
-          lp.type = "lowpass"; lp.frequency.setValueAtTime(2200, t);
-          osc.connect(lp); lp.connect(gain); gain.connect(getTrackBusNode(3));
-          osc.start(t); osc.stop(t + 0.36);
-          registerActiveVoice(midiNote, new ActiveVoice({ note: midiNote, src: osc, gain, filter: lp, stopTime: t + 0.36, releaseTime: 0.08 }), 0.4);
-        }
         return;
       }
 
-      // H. Electronic Percussion Kit (Simmons SDS-V / Electro) - ID 240
+      // H. Electronic Percussion Kit - ID 240 (100% Sampled K2K Space/Simmons PCM)
       if (p.id === 240 || name.includes("ELECTRONIC PERCUSSION")) {
-        if (pc === 0 || pc === 4 || pc === 6 || pc === 8) {
-          // Pitch-swept Simmons Hex-Pad Toms
-          const fStart = pc === 0 ? 160 : (pc === 4 ? 260 : (pc === 6 ? 360 : 490));
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(fStart, t);
-          osc.frequency.exponentialRampToValueAtTime(fStart * 0.36, t + 0.22);
-          gain.gain.setValueAtTime(vel * 0.58, t);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-          osc.connect(gain); gain.connect(getTrackBusNode(3));
-          osc.start(t); osc.stop(t + 0.30);
-          registerActiveVoice(midiNote, new ActiveVoice({ note: midiNote, src: osc, gain, stopTime: t + 0.30, releaseTime: 0.06 }), 0.35);
-          return;
-        }
         const electroBank = ["k2k_spacetom", "k2k_spacesnr", "k2k_tomshaker", "k2k_spacesnr", "k2k_spacetom", "k2k_tomshaker", "k2k_spacetom", "k2k_hihat2", "k2k_spacetom", "k2k_clap", "k2k_cymbal2", "k2k_hihat2"];
-        triggerSample(electroBank[pc], 1.08, 1.5, 13000, 1.05);
+        triggerSample(electroBank[pc], (pc === 0 || pc === 4) ? 0.86 : 1.08, 1.5, 13000, 1.05);
         return;
       }
 
-      // I. 80s Gated Reverb Snare Kit - ID 237
+      // I. 80s Gated Reverb Snare Kit - ID 237 (100% Sampled K2K/K25 PCM)
       if (p.id === 237 || name.includes("GATED REVERB")) {
-        if (pc === 2 || pc === 5) { // Signature 80s Gated Snare!
-          triggerSample("k2k_spacesnr", 1.0, 1.4, 15000, 1.05);
-          const nBuf = get808NoiseBuffer();
-          if (nBuf) {
-            const nSrc = audioCtx.createBufferSource(); nSrc.buffer = nBuf;
-            const bp = audioCtx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.setValueAtTime(1650, t); bp.Q.setValueAtTime(0.9, t);
-            const nGain = audioCtx.createGain();
-            nGain.gain.setValueAtTime(vel * 0.42, t);
-            nGain.gain.linearRampToValueAtTime(vel * 0.36, t + 0.16); // flat gated sustain
-            nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.195); // hard gate slam
-            nSrc.connect(bp); bp.connect(nGain); nGain.connect(getTrackBusNode(3));
-            nSrc.start(t); nSrc.stop(t + 0.21);
-            registerActiveVoice(midiNote, new ActiveVoice({ note: midiNote, src: nSrc, gain: nGain, stopTime: t + 0.21, releaseTime: 0.04 }), 0.25);
-          }
-          return;
-        }
-        const gatedBank = ["drum_kick", "k25_clap1", "k2k_spacesnr", "k25_clap2", "k2k_spacetom", "k2k_spacesnr", "k2k_spacetom", "k2k_hihat1", "k2k_spacetom", "k2k_cymbal1", "k25_clap3", "k2k_hihat2"];
+        const gatedBank = ["drum_kick", "k25_clap1", "k2k_spacesnr", "k25_clap2", "k2k_spacetom", "k2k_snare2", "k2k_spacetom", "k2k_hihat1", "k2k_spacetom", "k2k_cymbal1", "k25_clap3", "k2k_hihat2"];
         triggerSample(gatedBank[pc], 1.0, 1.8, 16000, 1.05);
         return;
       }
@@ -6923,10 +6783,55 @@ let activeDx7PatchIdx = 0;
         return;
       }
 
-      // L. Rock Power Arena Drums - ID 235
+      // L. Rock Power Arena Drums (Metal Kick + Cannon Snare + Sonor Crash Layer) - ID 235
       if (p.id === 235 || name.includes("ROCK POWER ARENA")) {
-        const arenaBank = ["k2k_bassdrumrum", "k2k_spacesnr", "k2k_snare3", "k25_clap1", "k2k_tom2", "k2k_hihat1", "k2k_tom1", "k2k_hihat1", "k2k_orchdrum", "k2k_cymbal2", "k2k_cowbell", "k2k_cymbal1"];
-        triggerSample(arenaBank[pc], (pc === 4 || pc === 6) ? 0.88 : 1.0, 3.2, 16000, 1.15);
+        if (pc === 0) {
+          // Tight punchy K250 metal beater click (dry) + controlled Sonor chest thump
+          playSamplerVoice({
+            key: "drum_kick", midiNote, pitchRatio: 1.04, velocity: vel * 0.90,
+            gainMult: 0.96, hpfHz: 46, presHz: 3200, presDb: 5.5,
+            attack: 0.001, decay: 0.24, cutoff: 18500, res: 0.9,
+            noVerb: true, canLoop: false, naturalSustain: true, releaseTime: 0.08
+          });
+          if (hasK250Sample("sonor_kick")) {
+            playSamplerVoice({
+              key: "sonor_kick", midiNote, pitchRatio: 0.98, velocity: vel * 0.48,
+              gainMult: 0.48, hpfHz: 46,
+              attack: 0.001, decay: 0.20, cutoff: 2200, res: 0.8,
+              noVerb: true, canLoop: false, naturalSustain: true, releaseTime: 0.08
+            });
+          }
+          return;
+        }
+        if (pc === 2) {
+          // Cracking arena snare front + cannon wire body
+          if (hasK250Sample("drum_snare")) {
+            playSamplerVoice({
+              key: "drum_snare", midiNote, pitchRatio: 1.05, velocity: vel * 1.18,
+              gainMult: 2.95, hpfHz: 95, presHz: 3500, presDb: 5.2,
+              attack: 0.001, decay: 0.48, cutoff: 18500, res: 0.85,
+              canLoop: false, naturalSustain: true, releaseTime: 0.14
+            });
+          }
+          playSamplerVoice({
+            key: "k2k_snare2", midiNote, pitchRatio: 1.01, velocity: vel * 1.12,
+            gainMult: 2.55, hpfHz: 110, presHz: 2200, presDb: 3.8,
+            attack: 0.001, decay: 0.58, cutoff: 18500, res: 0.85,
+            canLoop: false, naturalSustain: true, releaseTime: 0.16
+          });
+          return;
+        }
+        if (pc === 1 && hasK250Sample("sonor_crash")) {
+          playSamplerVoice({
+            key: "sonor_crash", midiNote, pitchRatio: 1.0, velocity: vel * 1.15,
+            gainMult: 2.25, hpfHz: 480, presHz: 6200, presDb: 4.5,
+            attack: 0.002, decay: 2.6, cutoff: 17500, res: 0.7,
+            canLoop: false, naturalSustain: true, releaseTime: 0.65
+          });
+          return;
+        }
+        const arenaBank = ["drum_kick", "sonor_crash", "k2k_snare2", "k25_clap1", "k2k_tom2", "k2k_hihat1", "k2k_tom1", "k2k_hihat1", "k2k_orchdrum", "k2k_cymbal2", "k2k_cowbell", "k2k_cymbal1"];
+        triggerSample(arenaBank[pc], (pc === 4 || pc === 6) ? 0.88 : 1.0, 2.8, 16000, 1.25);
         return;
       }
 
@@ -7390,7 +7295,7 @@ let activeDx7PatchIdx = 0;
 
     function get808SaturationCurve() {
       if (SaturationCurve808) return SaturationCurve808;
-      const samples = 2048;
+      const samples = 2049;
       const curve = new Float32Array(samples);
       for (let i = 0; i < samples; i++) {
         const x = (i * 2) / (samples - 1) - 1;

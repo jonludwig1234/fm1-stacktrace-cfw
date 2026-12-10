@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Rebuild all 5 FM-1 Stack Trace CFW showcase demos directly from the authentic
+"""Rebuild all 4 FM-1 Stack Trace CFW showcase demos directly from the authentic
 uncompressed source JSON arrangements in /home/jon/projects/fm1_campaign/:
   - beethoven3_events.json (816 notes) -> Song 1: Symphony / Beethoven Orchestra
   - jazz_events.json      (1471 notes) -> Song 2: Jazz All-Star Big Band
   - march_events.json     (5270 notes) -> Song 3: Stars & Stripes Marching Band
-  - mixed_events.json     (1654 notes) -> Song 4: All-Bank Multi-Engine Mix
-  - fox_events.json        (229 notes) -> Song 5: 20th Century Fox Fanfare
+  - mixed_events.json     (2851 notes) -> Song 4: All-Bank Multi-Engine Mix
 
 Zero thinning! Preserves 100% of original notes with:
   - Exact 1 ms Note-On timing (0 ms quantization error)
@@ -85,33 +84,49 @@ def map_march(ev):
 
 def map_mixed(ev):
     eng = ev.get('eng', 'k250'); bus = min(7, int(ev['bus'])); m = int(ev['midi']); p = int(ev['presetIdx'])
-    if eng == 'gran':
-        return 7, (48 + (m - 1) * 2) if 1 <= m <= 8 else max(48, min(84, m))
-    if eng == 'sid':
-        return 6, max(36, min(96, m))
-    if eng == '303' or p in (194, 195, 203, 111):
+    if p == 58 and m <= 48:
         return 1, max(28, min(60, m))
-    if eng == '808' or p in (208, 222, 232, 233, 234, 235):
-        if p == 208: return 2, 36
-        if p == 222: return 2, 49
-        return 2, max(35, min(59, m))
-    if eng == '909':
-        return 5, max(35, min(59, m))
-    if eng in ('fm', 'va'):
-        return bus, max(36, min(96, m))
-    return 3, max(36, min(96, m))
+    if p in (208, 241):
+        return 2, (36 if p == 208 else 49)
+    if p == 0:
+        return 3, max(36, min(96, m))
+    if p == 160:
+        return 4, max(40, min(88, m))
+    if p == 72:
+        return 6, max(40, min(88, m))
+    return 0, max(36, min(96, m))
+
+def map_hiphop(ev):
+    bus = min(7, int(ev['bus'])); m = int(ev['midi']); p = int(ev['presetIdx'])
+    if p == 903 or bus in (0, 7):
+        if p == 241:
+            return 7, 49
+        return bus, m
+    if bus == 1:
+        return 1, max(28, min(60, m))
+    return bus, max(36, min(96, m))
+
+def map_metal(ev):
+    bus = min(7, int(ev['bus'])); m = int(ev['midi'])
+    if bus in (0, 7):
+        return bus, max(35, min(60, m))
+    if bus == 1:
+        return 1, max(28, min(55, m))
+    return bus, max(36, min(96, m))
 
 def map_fox(ev):
     bus = min(7, int(ev['bus'])); m = int(ev['midi']); p = int(ev['presetIdx'])
-    if p == 221: return 0, 38  # Snare roll -> T0 (808 BEAT)
-    if p == 222: return 0, 49  # Piatti crash -> T0 (808 BEAT)
+    if p == 220: return 0, 36  # Gran Cassa -> T0 (808 BD)
+    if p == 221: return 0, 38  # Snare roll -> T0 (808 SD)
+    if p == 222: return 0, 49  # Piatti crash -> T0 (808 CYM)
     if p == 209: return 7, 49  # Gong -> T7 (808 BEAT)
     if p == 208:               # Timpani -> T7 (808 BEAT)
         return 7, 36 if m <= 38 else (41 if m <= 42 else 43)
     if p == 111: return 1, max(28, min(55, m))       # Tuba -> T1 (SUB_BASS)
     if p == 77:  return 2, max(36, min(84, m - 12))  # Cellos (oct=-1) -> T2 (STRINGS)
-    if p in (72, 75): return 3, max(48, min(96, m))  # Violins / Strings -> T3 (STRINGS)
-    if p == 106: return 4, max(48, min(96, m + 12))  # Lead Trumpets (oct=+1) -> T4 (BRASS)
+    if p in (72, 73, 75): return 3, max(48, min(96, m))  # Violins / Strings -> T3 (STRINGS)
+    if p in (106, 135): return 4, max(48, min(96, m + 12))  # Lead Trumpets (oct=+1) -> T4 (BRASS)
+    if p == 110: return 5, max(36, min(84, m - 12))  # Bass Trombone (oct=-1) -> T5 (BRASS)
     if bus in (6, 7): return 4, max(48, min(88, m))  # Brass Fanfare -> T4 (BRASS)
     return 5, max(44, min(84, m))                    # Horns/Trombones -> T5 (BRASS)
 
@@ -298,10 +313,11 @@ def verify_exact(label, raw_bytes, bpm):
 def main():
     songs = [
         ("BEETHOVEN ORCH", "cfw_demo_orch_lz",  132, 56,  load_json_events("beethoven3_events.json", map_orch),  {7},   "Song1_Beethoven_Orchestra.mid",   (85, 3, 4, 0)),
-        ("JAZZ ALL-STAR ", "cfw_demo_jazz_lz",  140, 112, load_json_events("jazz_events.json",       map_jazz),  {0,7}, "Song2_Jazz_AllStar.mid",          (220, 2, 12, 600)),
-        ("STARS&STRIPES ", "cfw_demo_march_lz", 132, 87,  load_json_events("march_events.json",      map_march), {0},   "Song3_Stars_And_Stripes_March.mid",(240, 2, 12, 580)),
-        ("ALL-BANK MIX  ", "cfw_demo_mixed_lz", 116, 105, load_json_events("mixed_events.json",      map_mixed), {2,5}, "Song4_AllBank_Mix.mid",           (180, 2, 8, 560)),
-        ("20TH FANFARE  ", "cfw_demo_fox_lz",   114, 23,  load_json_events("fox_events.json",        map_fox),   {0,7}, "Song5_20th_Century_Fox_Fanfare.mid", None),
+        ("JAZZ ALL-STAR ", "cfw_demo_jazz_lz",  140, 112, load_json_events("jazz_events.json",       map_jazz),  {0,7}, "Song2_Jazz_AllStar.mid",          (220, 2, 12, 480)),
+        ("STARS&STRIPES ", "cfw_demo_march_lz", 132, 87,  load_json_events("march_events.json",      map_march), {0},   "Song3_Stars_And_Stripes_March.mid",(240, 2, 12, 480)),
+        ("K250 SUITE    ", "cfw_demo_mixed_lz", 96,  44,  load_json_events("mixed_events.json",      map_mixed), {2},   "Song4_K250_Suite.mid",             (85, 2, 8, 460)),
+        ("HIPHOP USER   ", "cfw_demo_hiphop_lz",88,  44,  load_json_events("hiphop_events.json",     map_hiphop),{0,7}, "Song5_Modern_HipHop.mid",          (75, 4, 8, 480)),
+        ("METAL TRAP FSN", "cfw_demo_metal_lz", 140, 45,  load_json_events("metal_trap_events.json", map_metal), {0,7}, "Song6_Metal_Trap_Fusion.mid",      (65, 3, 10, 480)),
     ]
     packed = []; max_raw = 0
     for name, sym, bpm, dsec, full_evs, drums, mid_name, fw_cfg in songs:

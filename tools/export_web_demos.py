@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Export all 5 full-length authentic FM-1 Stack Trace demo songs into docs/k250_demos.json
-so the live Web Studio Jukebox plays the complete compositions (9,508 exact notes) with
+"""Export all 4 full-length authentic FM-1 Stack Trace demo songs into docs/k250_demos.json
+so the live Web Studio Jukebox plays the complete compositions with
 each event's exact Kurzweil K250 multi-sampled instrument or synth engine.
 """
 import json
@@ -43,28 +43,40 @@ SONGS = [
     },
     {
         'id': 3,
-        'name': '4. All-Bank Multi-Engine',
+        'name': '4. K250 Sacred & Winter Suite',
         'file': 'mixed_events.json',
-        'bpm': 116,
-        'reverbNorm': 0.24,
-        'vols': [0.96, 0.94, 0.74, 0.84, 0.98, 0.76, 0.72, 0.84],
-        'pans': [-0.22, 0.00, 0.00, 0.00, -0.26, 0.00, 0.26, 0.16],
-        'tracks': ['DX7', 'B303', 'D808', 'K250', 'VA', 'D909', 'SID', 'GRAN'],
+        'bpm': 96,
+        'reverbNorm': 0.48,
+        'vols': [0.88, 0.88, 0.82, 0.90, 0.80, 0.82, 0.84, 0.80],
+        'pans': [-0.10, 0.00, 0.06, -0.14, 0.16, 0.00, -0.18, 0.00],
+        'tracks': ['K250', 'K250', 'K250', 'K250', 'K250', 'K250', 'K250', 'K250'],
     },
     {
         'id': 4,
-        'name': '5. 20th Century Fox Fanfare',
-        'file': 'fox_events.json',
-        'bpm': 114,
-        'reverbNorm': 0.36,
-        'vols': [0.98, 1.04, 0.88, 0.90, 0.92, 0.98, 1.02, 0.90],
-        'pans': [-0.08, 0.04, 0.00, -0.30, 0.24, -0.34, 0.28, 0.00],
+        'name': '5. Modern Hip-Hop (User Samples)',
+        'file': 'hiphop_events.json',
+        'bpm': 88,
+        'reverbNorm': 0.34,
+        'vols': [1.10, 1.04, 0.74, 0.78, 0.66, 0.72, 0.46, 0.84],
+        'pans': [0.00, 0.00, -0.22, 0.28, -0.10, 0.24, -0.16, 0.14],
         'tracks': ['K250', 'K250', 'K250', 'K250', 'K250', 'K250', 'K250', 'K250'],
+    },
+    {
+        'id': 5,
+        'name': '6. Metal Trap Fusion',
+        'file': 'metal_trap_events.json',
+        'bpm': 140,
+        'reverbNorm': 0.22,
+        'vols': [1.68, 0.78, 1.48, 1.40, 1.38, 1.28, 1.24, 2.35],
+        'pans': [0.00, 0.00, -0.16, 0.16, -0.38, 0.32, -0.28, 0.20],
+        'tracks': ['K250', 'B303', 'K250', 'K250', 'DX7', 'K250', 'K250', 'D808'],
     },
 ]
 
 ENG_MAP = {
     'k250': 'K250',
+    'user': 'USER',
+    '808sub': '808SUB',
     '303': 'B303',
     '808': 'D808',
     '909': 'D909',
@@ -98,7 +110,11 @@ for s in SONGS:
         # Compact tuple: [tOn, bus, midi, vel, dur, presetIdx] for K250,
         # or [tOn, bus, midi, vel, dur, engCode, patchOrParam] for synth engines
         if eng == 'K250':
-            notes.append([t_on, bus, midi, vel, dur, p_idx])
+            ex = int(e.get('extraIdx', 0) or 0)
+            if ex:
+                notes.append([t_on, bus, midi, vel, dur, p_idx, ex])
+            else:
+                notes.append([t_on, bus, midi, vel, dur, p_idx])
         else:
             notes.append([t_on, bus, midi, vel, dur, eng, p_idx])
         if t_on + dur > max_t:

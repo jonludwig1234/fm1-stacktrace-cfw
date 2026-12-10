@@ -101,6 +101,11 @@ static FM1_AUDIO_CODE int eval_step_fire(uint8_t t, uint8_t ext, uint8_t pass, u
     return 1;
 }
 
+static unsigned is_cfw_drum(unsigned t)
+{
+    return cfw_dsp_engine_get(t) == CFW_ENG_K250 && cfw_dsp_param_get(t, 0) >= CFW_K250_SLOTS;
+}
+
 static FM1_AUDIO_CODE void trigger_cfw_step(uint8_t t, unsigned abs_step, uint32_t step_samples_q16, uint8_t fill_on)
 {
     if (track_muted_mask & (1U << t)) return;
@@ -112,28 +117,26 @@ static FM1_AUDIO_CODE void trigger_cfw_step(uint8_t t, unsigned abs_step, uint32
     const struct groove_step *cell = bank_idx ? &bank_b[t][s] : &bank_a[t][s];
     uint8_t ext = step_ext[t][abs_step];
     unsigned ratch = (ext >> 6) & 3U;
+    unsigned is_kit = (track_is_drum_mask & (1U << t)) && groove_pad_count(t) == 0;
 
-    /* Release previous note on melodic CFW engines */
-    if (eng != CFW_ENG_TR909 && track_last_note[t] < 128U) {
+    /* Release previous note on melodic K250 tracks */
+    if (!is_kit && track_last_note[t] < 128U) {
         cfw_dsp_note_off(t, track_last_note[t]);
         track_last_note[t] = 255U;
     }
 
-    if (eng == CFW_ENG_TR909) {
+    if (is_kit) {
         if (!cell->drums && !cell->velocity) return;
         if (!eval_step_fire(t, ext, loop_pass[t], fill_on)) return;
         if (cell->drums) {
-            /* Map hardware drum pads 0..10 to GM/TR909 MIDI notes */
-            static FM1_AUDIO_DATA const uint8_t pad_notes[16] = {
-                36, 38, 41, 43, 45, 37, 39, 56, 49, 46, 42, 47, 48, 50, 51, 54
-            };
+            /* Map hardware drum pads 0..15 to MIDI notes 36..51 (K250 slots 0..15) */
             for (unsigned p = 0; p < 16U; ++p) {
                 if (cell->drums & (1U << p))
-                    cfw_dsp_note_on(t, pad_notes[p], 112U);
+                    cfw_dsp_note_on(t, (uint8_t)(36U + p), 112U);
             }
             if (ratch > 0) {
                 audio_ratchet_left[t] = (uint8_t)ratch;
-                audio_ratchet_note[t] = (cell->drums & 1U) ? 36U : (cell->drums & 2U) ? 38U : 42U;
+                audio_ratchet_note[t] = (cell->drums & 1U) ? 36U : (cell->drums & 2U) ? 37U : 38U;
                 audio_ratchet_vel[t] = 96U;
                 audio_ratchet_period[t] = (step_samples_q16 >> 16) / (ratch + 1U);
                 audio_ratchet_acc[t] = 0;
@@ -144,7 +147,7 @@ static FM1_AUDIO_CODE void trigger_cfw_step(uint8_t t, unsigned abs_step, uint32
         return;
     }
 
-    /* Melodic CFW engine (VA Poly, C64 SID, Granular) */
+    /* Melodic K250 sampler */
     if (!cell->velocity) return;
     if (!eval_step_fire(t, ext, loop_pass[t], fill_on)) return;
 
@@ -405,7 +408,7 @@ void cfw_seq_gen_euclidean(unsigned track, unsigned pulses, unsigned steps,
     if (steps > 32U) steps = 32U;
     if (pulses > steps) pulses = steps;
 
-    unsigned is_drum = groove_pad_count(track) != 0 || cfw_dsp_engine_get(track) == CFW_ENG_TR909;
+    unsigned is_drum = groove_pad_count(track) != 0 || is_cfw_drum(track);
     unsigned pad = note_or_pad % 16U;
     unsigned len = cfw_seq_length_get(track);
 
@@ -542,7 +545,7 @@ void cfw_seq_control_poll(void)
         struct groove_view v = {0};
         groove_get_view(t, 0, &v);
         if (!v.audible && v.muted) m_mask |= (uint8_t)(1U << t);
-        if (groove_pad_count(t) || cfw_dsp_engine_get(t) == CFW_ENG_TR909)
+        if (groove_pad_count(t) || is_cfw_drum(t))
             d_mask |= (uint8_t)(1U << t);
         if (t == 0U && v.tempo) tempo_now = v.tempo;
         if (v.playing) playing_any = 1U;
@@ -654,12 +657,6 @@ int cfw_demo_start(unsigned id)
     cfw_demo_stop();
     if (groove_factory_apply_demo(id) != 0) return -1;
     for (unsigned t = 0; t < GROOVE_TRACKS; ++t) cfw_dsp_engine_set(t, CFW_ENG_STOCK);
-    if (id == CFW_DEMO_MIXED) {
-        cfw_dsp_engine_set(4U, CFW_ENG_VA_POLY);
-        cfw_dsp_engine_set(5U, CFW_ENG_TR909);
-        cfw_dsp_engine_set(6U, CFW_ENG_C64_SID);
-        cfw_dsp_engine_set(7U, CFW_ENG_GRANULAR);
-    }
     const struct cfw_demo_song_desc *desc = &cfw_demo_songs[id];
     demo_raw_len = desc->raw_bytes <= sizeof(demo_unpacked) ? desc->raw_bytes : (uint16_t)sizeof(demo_unpacked);
     demo_lz77_unpack(desc->lz_stream, desc->lz_bytes, demo_unpacked, demo_raw_len);
@@ -729,7 +726,7 @@ int cfw_slicer_gen_groove(unsigned track)
     if (r) return r;
     unsigned count = slicer.slices ? slicer.slices : 8U;
     unsigned len = cfw_seq_length_get(track);
-    unsigned is_drum = groove_pad_count(track) != 0 || cfw_dsp_engine_get(track) == CFW_ENG_TR909;
+    unsigned is_drum = groove_pad_count(track) != 0 || is_cfw_drum(track);
     for (unsigned s = 0; s < len; ++s) {
         if (!(s & 1U)) {
             unsigned slice = (s >> 1) % count;

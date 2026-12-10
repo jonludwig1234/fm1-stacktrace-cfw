@@ -342,7 +342,7 @@ void fm1_app_midi_received(unsigned source, const uint8_t *m, size_t n)
     if (m[0] < 0xf0 && n >= 2) {
         unsigned ch = m[0] & 15U, type = m[0] & 0xf0U;
         if (type == 0xb0U && n == 3) cfw_learn_on_cc(cfw_dsp_active_track_get(), (uint8_t)ch, m[1], m[2]);
-        else if (type == 0x90U || type == 0x80U) {
+        else if (type == 0x90U || type == 0x80U || type == 0xc0U) {
             unsigned cfw_mask = 0, stock_mask = 0;
             for (unsigned t = 0; t < GROOVE_TRACKS; ++t)
                 if (groove_track_role(t) != GROOVE_TRACK_OFF && groove_midi_input_channel(t) == ch) {

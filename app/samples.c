@@ -4,6 +4,7 @@
 #include "instrument.h"
 #include "sampledrum.h"
 #include "fm_patch.h"
+#include "cfw_dsp.h"
 #include <string.h>
 
 /* Single bank, no hidden second copy. CRC and a last-written commit word make
@@ -40,6 +41,7 @@ static uint32_t crc32(uint32_t crc, unsigned offset, const uint8_t *p, unsigned 
 static void unbind(void)
 {
     fm1_engine_pause();
+    cfw_k250_unbind_all();
     groove_samples_stop();
     for (unsigned i = 0; i < SAMPLE_DRUM_PADS; ++i)
         (void)sampledrum_bind(i, NULL, 0, 0, NULL);
@@ -47,18 +49,21 @@ static void unbind(void)
 }
 static int valid(void)
 {
+    unsigned is_k250 = header.reserved[0] == 0x3035324BU;
     if (header.magic != 0x53314d46U || header.version != 1 || header.commit ||
         header.rate != 32000 || header.bytes < sizeof header ||
-        header.bytes > GROOVE_SAMPLE_BYTES || header.reserved[0] || header.reserved[1])
+        header.bytes > GROOVE_SAMPLE_BYTES || (!is_k250 && header.reserved[0]) || header.reserved[1])
         return 0;
-    for (unsigned i = 0; i < sizeof header.padding; ++i)
-        if (header.padding[i])
-            return 0;
+    if (!is_k250) {
+        for (unsigned i = 0; i < sizeof header.padding; ++i)
+            if (header.padding[i])
+                return 0;
+    }
     unsigned next = sizeof header;
     for (unsigned i = 0; i < 16; ++i) {
         const struct sample_entry *s = &header.entry[i];
         if (s->offset != next || s->frames > SAMPLE_DRUM_MAX_FRAMES ||
-            (i >= SAMPLE_DRUM_PADS && (s->frames || s->name[0])) ||
+            (!is_k250 && i >= SAMPLE_DRUM_PADS && (s->frames || s->name[0])) ||
             s->bytes != ((s->frames + 319U) / 320U) * 228U || s->bytes > header.bytes - next ||
             s->name[15])
             return 0;
@@ -84,12 +89,19 @@ static int bind(void)
     const uint8_t *mapped = mapped_data();
     if (!mapped)
         return GROOVE_PROJECT_INVALID;
+    unsigned is_k250 = header.reserved[0] == 0x3035324BU;
     fm1_engine_pause();
-    for (unsigned i = 0; i < SAMPLE_DRUM_PADS; ++i) {
+    cfw_k250_unbind_all();
+    for (unsigned i = 0; i < 16U; ++i) {
         const struct sample_entry *s = &header.entry[i];
-        (void)sampledrum_bind(i, s->frames ? mapped + s->offset : NULL, s->bytes, s->frames,
-                              s->name);
+        const uint8_t *slot_ptr = s->frames ? mapped + s->offset : NULL;
+        if (i < SAMPLE_DRUM_PADS)
+            (void)sampledrum_bind(i, slot_ptr, s->bytes, s->frames, s->name);
+        cfw_k250_bind_slot(i, slot_ptr, s->bytes, s->frames, s->name,
+                           is_k250 ? header.padding[i] : 60U,
+                           is_k250 ? header.padding[16U + i] : 0U);
     }
+    cfw_k250_bind_commit();
     fm1_engine_resume();
     state = 2;
     return 0;

@@ -1,0 +1,167 @@
+{
+  "sampleRate": 32000,
+  "files": [
+    {
+      "file": "01_user_upright_bass_eb2.wav",
+      "key": "user_pbass",
+      "sourceKey": "f3r_abass_eb2",
+      "rootMidi": 39,
+      "canLoop": false,
+      "isDrum": false,
+      "bytes": 159898
+    },
+    {
+      "file": "02_user_suitcase_rhodes_g3.wav",
+      "key": "user_jrhodes",
+      "sourceKey": "jrhodes_55",
+      "rootMidi": 55,
+      "canLoop": false,
+      "isDrum": false,
+      "bytes": 166444
+    },
+    {
+      "file": "03_user_sonor_kick.wav",
+      "key": "user_hh_kick",
+      "sourceKey": "sonor_kick",
+      "rootMidi": 36,
+      "canLoop": false,
+      "isDrum": true,
+      "bytes": 28622
+    },
+    {
+      "file": "04_user_sonor_snare.wav",
+      "key": "user_hh_snare",
+      "sourceKey": "sonor_snare",
+      "rootMidi": 38,
+      "canLoop": false,
+      "isDrum": true,
+      "bytes": 30542
+    },
+    {
+      "file": "05_user_sonor_ghost_snare.wav",
+      "key": "user_hh_rim",
+      "sourceKey": "sonor_snare_soft",
+      "rootMidi": 37,
+      "canLoop": false,
+      "isDrum": true,
+      "bytes": 22224
+    },
+    {
+      "file": "06_user_k250_clap.wav",
+      "key": "user_hh_clap",
+      "sourceKey": "k25_clap1",
+      "rootMidi": 39,
+      "canLoop": false,
+      "isDrum": true,
+      "bytes": 12844
+    },
+    {
+      "file": "07_user_k2k_clap.wav",
+      "key": "user_hh_clap2",
+      "sourceKey": "k2k_clap",
+      "rootMidi": 40,
+      "canLoop": false,
+      "isDrum": true,
+      "bytes": 20524
+    },
+    {
+      "file": "08_user_sonor_hat_closed.wav",
+      "key": "user_hh_ch",
+      "sourceKey": "sonor_hh_closed",
+      "rootMidi": 42,
+      "canLoop": false,
+      "isDrum": true,
+      "bytes": 24310
+    },
+    {
+      "file": "09_user_sonor_hat_open.wav",
+      "key": "user_hh_oh",
+      "sourceKey": "sonor_hh_open",
+      "rootMidi": 46,
+      "canLoop": false,
+      "isDrum": true,
+      "bytes": 54382
+    },
+    {
+      "file": "10_user_sonor_hat_pedal.wav",
+      "key": "user_hh_shk",
+      "sourceKey": "sonor_hh_pedal",
+      "rootMidi": 44,
+      "canLoop": false,
+      "isDrum": true,
+      "bytes": 23084
+    },
+    {
+      "file": "11_user_brush_ghost.wav",
+      "key": "user_hh_brush",
+      "sourceKey": "vsco_brush",
+      "rootMidi": 45,
+      "canLoop": false,
+      "isDrum": true,
+      "bytes": 28768
+    },
+    {
+      "file": "12_user_sonor_crash.wav",
+      "key": "user_hh_crash",
+      "sourceKey": "sonor_crash",
+      "rootMidi": 49,
+      "canLoop": false,
+      "isDrum": true,
+      "bytes": 102410
+    },
+    {
+      "file": "13_user_neosoul_guitar_c4.wav",
+      "key": "user_archtop",
+      "sourceKey": "emily_soft_c4",
+      "rootMidi": 60,
+      "canLoop": false,
+      "isDrum": false,
+      "bytes": 153614
+    },
+    {
+      "file": "14_user_jazz_vibes_c4.wav",
+      "key": "user_harp",
+      "sourceKey": "f3r_vibes_c4",
+      "rootMidi": 60,
+      "canLoop": false,
+      "isDrum": false,
+      "bytes": 166430
+    },
+    {
+      "file": "15_user_concert_flute_a4.wav",
+      "key": "user_flute",
+      "sourceKey": "vsco_flt_a4",
+      "rootMidi": 69,
+      "canLoop": false,
+      "isDrum": false,
+      "bytes": 147100
+    },
+    {
+      "file": "16_user_funk_playnow.wav",
+      "key": "user_funk_hit1",
+      "sourceKey": "funk_02jb",
+      "rootMidi": 60,
+      "canLoop": false,
+      "isDrum": true,
+      "bytes": 113890
+    },
+    {
+      "file": "17_user_funk_funky.wav",
+      "key": "user_funk_hit2",
+      "sourceKey": "funk_04jb",
+      "rootMidi": 62,
+      "canLoop": false,
+      "isDrum": true,
+      "bytes": 112854
+    },
+    {
+      "file": "18_user_funk_getback.wav",
+      "key": "user_funk_hit3",
+      "sourceKey": "funk_09jb",
+      "rootMidi": 64,
+      "canLoop": false,
+      "isDrum": true,
+      "bytes": 116208
+    }
+  ]
+}

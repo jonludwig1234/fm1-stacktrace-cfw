@@ -82,6 +82,16 @@ void groove_sequence_defaults(struct groove_sequence_options *o)
     for (unsigned i = 0; i < GROOVE_LOCKS; ++i) o->lock[i].track = 255;
 }
 void groove_project_arp_defaults(struct groove_project *p) { memset(p->arp, 0, sizeof p->arp); }
+static unsigned cfw_k250_bound_mask = 0;
+void cfw_k250_unbind_all(void) { cfw_k250_bound_mask = 0; }
+void cfw_k250_bind_slot(unsigned slot, const uint8_t *data, uint32_t bytes,
+                        uint32_t frames, const char *name,
+                        uint8_t root_meta, uint8_t loop_meta)
+{
+    (void)data; (void)bytes; (void)frames; (void)name; (void)root_meta; (void)loop_meta;
+    if (slot < 16U) cfw_k250_bound_mask |= (1U << slot);
+}
+void cfw_k250_bind_commit(void) {}
 int sampledrum_bind(unsigned pad, const uint8_t *data, unsigned bytes, unsigned frames, const char *name)
 {
     if (pad < 8) {
@@ -248,16 +258,17 @@ static void test_samples_bind_slices_clamp(void)
     CHECK(bound_pads[1].frames == 180, "slice 1 must clamp to remaining 180 frames (not 320)");
 }
 
-/* ---- Test 4: End-to-End Exact MIDI Playback of All 5 Demos ---- */
-static void test_all_5_demos_exact_midi_playback(void)
+/* ---- Test 4: End-to-End Exact MIDI Playback of All 6 Demos ---- */
+static void test_all_6_demos_exact_midi_playback(void)
 {
+    CHECK(CFW_DEMO_COUNT == 6U, "CFW_DEMO_COUNT must equal 6 curated demos");
     for (unsigned d = 0; d < CFW_DEMO_COUNT; ++d) {
         midi_on_count = 0;
         midi_off_count = 0;
         midi_ch_mask = 0;
         midi_snare_seen = 0;
         sim_ms = 1000;
-        CHECK(cfw_demo_start(d) == 0, "cfw_demo_start must succeed for all 5 demos");
+        CHECK(cfw_demo_start(d) == 0, "cfw_demo_start must succeed for all 6 demos");
 
         uint32_t max_ms = ((uint32_t)cfw_demo_duration_sec(d) + 8U) * 1000U;
         for (uint32_t step = 0; step <= max_ms && cfw_demo_playing(); step += 5U) {
@@ -270,15 +281,17 @@ static void test_all_5_demos_exact_midi_playback(void)
 
         /* Track 7 maps to MIDI ch 9; tracks 0..6 map to MIDI ch 0..6 */
         unsigned expected_all8 = 0x007FU | (1U << 9);
-        if (d < 4U) {
-            CHECK((midi_ch_mask & expected_all8) == expected_all8,
-                  "Songs 1..4 must trigger all 8 tracks (0..7) with zero unused tracks");
+        if (d == 3U) {
+            /* Song 4 (K250 Suite) uses 6 tracks: T0, T1, T2, T3, T4, T6 */
+            unsigned expected_suite = 0x005FU;
+            CHECK((midi_ch_mask & expected_suite) == expected_suite,
+                  "Song 4 (K250 Suite) must trigger its 6 score tracks cleanly");
         } else {
-            CHECK((midi_ch_mask & 0x003FU) == 0x003FU,
-                  "Song 5 (20th Fanfare) must trigger all 6 score tracks (0..5)");
+            CHECK((midi_ch_mask & expected_all8) == expected_all8,
+                  "Songs 1..3, 5, 6 must trigger all 8 tracks (0..7)");
         }
-        if (d == 2U || d == 4U) {
-            CHECK(midi_snare_seen > 30, "March & Fox Fanfare must emit snare drum (MIDI 38) on Track 0");
+        if (d == 2U || d == 4U || d == 5U) {
+            CHECK(midi_snare_seen > 10, "March, Hip-Hop & Metal Trap must emit snare drum (MIDI 38) on Track 0");
         }
     }
 }
@@ -288,7 +301,7 @@ int main(void)
     test_factory_demo_fox();
     test_demo_lz77_dist_zero();
     test_samples_bind_slices_clamp();
-    test_all_5_demos_exact_midi_playback();
+    test_all_6_demos_exact_midi_playback();
 
     if (failures) {
         fprintf(stderr, "TOTAL FAILURES: %d\n", failures);

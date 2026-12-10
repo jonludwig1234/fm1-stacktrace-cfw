@@ -317,46 +317,58 @@ int groove_factory_apply_demo(unsigned demo_id)
         {GROOVE_DX7, LEAD, BRASS,     90, 4}
     };
     static const struct part mixed_parts[GROOVE_TRACKS] = {
+        {GROOVE_DX7, KEYS, ORGAN,     92, 5},
+        {GROOVE_DX7, BASS, SUB_BASS,  88, 0},
+        {GROOVE_808, BEAT, 0,         84, 2},
         {GROOVE_DX7, KEYS, ELECTRIC,  92, 4},
-        {GROOVE_303, BASS, 1,         76, 0},
-        {GROOVE_808, BEAT, 0,         88, 1},
-        {GROOVE_DX7, LEAD, STRINGS,   90, 5},
-        {GROOVE_DX7, PAD,  WARM_PAD,  86, 4},
-        {GROOVE_808, BEAT, 0,         84, 1},
-        {GROOVE_DX7, LEAD, BELL,      80, 4},
-        {GROOVE_DX7, LEAD, VIBES,     82, 5}
+        {GROOVE_DX7, PAD,  WARM_PAD,  86, 5},
+        {GROOVE_808, BEAT, 0,         78, 1},
+        {GROOVE_DX7, LEAD, STRINGS,   88, 5},
+        {GROOVE_DX7, LEAD, BELL,      80, 4}
     };
-    static const struct part fox_parts[GROOVE_TRACKS] = {
-        {GROOVE_808, BEAT, 0,         92, 2},
-        {GROOVE_DX7, BASS, SUB_BASS,  94, 2},
-        {GROOVE_DX7, LEAD, STRINGS,   86, 5},
-        {GROOVE_DX7, LEAD, STRINGS,   90, 5},
-        {GROOVE_DX7, LEAD, BRASS,     96, 5},
-        {GROOVE_DX7, LEAD, BRASS,     92, 5},
-        {GROOVE_DX7, PAD,  WARM_PAD,  80, 5},
-        {GROOVE_808, BEAT, 0,         84, 2}
+    static const struct part hiphop_parts[GROOVE_TRACKS] = {
+        {GROOVE_808, BEAT, 0,         94, 1},
+        {GROOVE_DX7, BASS, SUB_BASS,  96, 0},
+        {GROOVE_DX7, KEYS, SOFT_EP,   92, 4},
+        {GROOVE_DX7, LEAD, GUITAR,    88, 4},
+        {GROOVE_DX7, PAD,  WARM_PAD,  82, 5},
+        {GROOVE_DX7, KEYS, ELECTRIC,  86, 4},
+        {GROOVE_DX7, LEAD, STRINGS,   82, 5},
+        {GROOVE_808, PERC, 0,         82, 2}
+    };
+    static const struct part metal_parts[GROOVE_TRACKS] = {
+        {GROOVE_808, BEAT, 0,         98, 2},
+        {GROOVE_DX7, BASS, SUB_BASS,  96, 0},
+        {GROOVE_DX7, LEAD, GUITAR,    94, 4},
+        {GROOVE_DX7, LEAD, METAL,     92, 4},
+        {GROOVE_DX7, LEAD, BELL,      84, 4},
+        {GROOVE_DX7, PAD,  WARM_PAD,  84, 5},
+        {GROOVE_DX7, LEAD, STRINGS,   82, 5},
+        {GROOVE_808, PERC, 0,         88, 2}
     };
     struct groove_project *p = groove_project_scratch();
-    if (!p || demo_id > 4U) return GROOVE_PROJECT_INVALID;
+    if (!p || demo_id > 5U) return GROOVE_PROJECT_INVALID;
     memset(p, 0, sizeof *p);
     memcpy(p->name,
            demo_id == 0U ? "K250 ORCH   " :
            demo_id == 1U ? "K250 JAZZ   " :
            demo_id == 2U ? "K250 MARCH  " :
-           demo_id == 3U ? "ALL-BANK MIX" : "20TH FANFARE", 12);
-    p->tempo = demo_id == 1U ? 140U : (demo_id == 3U ? 116U : (demo_id == 4U ? 114U : 132U));
+           demo_id == 3U ? "K250 SUITE  " :
+           demo_id == 4U ? "HIPHOP USER " : "METAL TRAP  ", 12);
+    p->tempo = demo_id == 1U ? 140U : (demo_id == 3U ? 96U : (demo_id == 4U ? 88U : (demo_id == 5U ? 140U : 132U)));
     p->mute = 0;
-    p->effects[0] = demo_id == 0U ? 82U : demo_id == 1U ? 62U : (demo_id == 3U ? 58U : (demo_id == 4U ? 80U : 72U));
-    p->effects[1] = 28U;
+    p->effects[0] = demo_id == 0U ? 82U : demo_id == 1U ? 62U : (demo_id == 3U ? 58U : (demo_id == 4U ? 42U : (demo_id == 5U ? 52U : 72U)));
+    p->effects[1] = demo_id == 5U ? 44U : 28U;
     p->effects[2] = demo_id == 0U ? 24U : 28U;
-    p->effects[3] = (demo_id == 0U || demo_id == 4U) ? 84U : 76U;
+    p->effects[3] = demo_id == 0U ? 84U : (demo_id == 4U ? 68U : (demo_id == 5U ? 74U : 76U));
     groove_sequence_defaults(&p->sequence);
     groove_project_arp_defaults(p);
     const struct part *parts =
         demo_id == 0U ? orch_parts :
         demo_id == 1U ? jazz_parts :
         demo_id == 2U ? march_parts :
-        demo_id == 3U ? mixed_parts : fox_parts;
+        demo_id == 3U ? mixed_parts :
+        demo_id == 4U ? hiphop_parts : metal_parts;
     for (unsigned t = 0; t < GROOVE_TRACKS; ++t)
         preset(&p->preset[t], &parts[t]);
     return groove_project_valid(p) ? groove_project_apply(p) : GROOVE_PROJECT_INVALID;

@@ -108,8 +108,7 @@ static enum timbre_kind track_timbre(unsigned song, unsigned trk)
         static const enum timbre_kind m[8] = {TM_PIANO, TM_303, TM_DRUM, TM_STRINGS, TM_BRASS, TM_DRUM, TM_SID, TM_GRAN};
         return m[trk];
     }
-    /* Fox Fanfare */
-    static const enum timbre_kind m[8] = {TM_DRUM, TM_BASS, TM_STRINGS, TM_STRINGS, TM_BRASS, TM_BRASS, TM_PAD, TM_DRUM};
+    static const enum timbre_kind m[8] = {TM_PIANO, TM_BASS, TM_DRUM, TM_STRINGS, TM_BRASS, TM_DRUM, TM_SID, TM_GRAN};
     return m[trk];
 }
 
@@ -295,12 +294,11 @@ static void write_wav_header(FILE *f, uint32_t frames)
 int main(int argc, char **argv)
 {
     const char *out_dir = argc > 1 ? argv[1] : "/tmp/fm1_audition";
-    static const char *names[5] = {
+    static const char *names[4] = {
         "Song1_Beethoven_Orch_EXACT.wav",
         "Song2_Jazz_AllStar_EXACT.wav",
         "Song3_Stars_And_Stripes_March_EXACT.wav",
-        "Song4_AllBank_Mix_EXACT.wav",
-        "Song5_20th_Century_Fox_Fanfare_EXACT.wav"
+        "Song4_AllBank_Mix_EXACT.wav"
     };
 
     /* Simple stereo Schroeder-style early reflection delay buffer */

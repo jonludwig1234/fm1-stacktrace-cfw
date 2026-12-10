@@ -7,6 +7,7 @@ the workstation opens and plays directly over file:// without an HTTP server.
 import argparse
 import json
 import pathlib
+import re
 import sys
 
 
@@ -20,12 +21,12 @@ def safe_inline_js(text: str) -> str:
     return text.replace('</script', '<\\/script').replace('</SCRIPT', '<\\/SCRIPT')
 
 
-def replace_once(src: str, needle: str, replacement: str, label: str) -> str:
-    """Replace an exact snippet once or raise a clear packaging error."""
-    count = src.count(needle)
+def replace_once_regex(src: str, pattern: str, replacement: str, label: str) -> str:
+    """Replace one regex match cleanly (callable/literal-safe) or raise a packaging error."""
+    out, count = re.subn(pattern, lambda _m: replacement, src, count=0)
     if count != 1:
         raise RuntimeError(f'Expected 1 occurrence of {label}, found {count}')
-    return src.replace(needle, replacement, 1)
+    return out
 
 
 def build_standalone_html(out_path: pathlib.Path, quiet: bool = False) -> pathlib.Path:
@@ -33,6 +34,7 @@ def build_standalone_html(out_path: pathlib.Path, quiet: bool = False) -> pathli
     html = (DOCS / 'index.html').read_text(encoding='utf-8')
     presets_js = (DOCS / 'k250_presets_and_zones.js').read_text(encoding='utf-8')
     demos_json = json.loads((DOCS / 'k250_demos.json').read_text(encoding='utf-8'))
+    user_samples_json = json.loads((DOCS / 'user_samples.json').read_text(encoding='utf-8'))
     manifest_json = json.loads((DOCS / 'k250_chunks' / 'manifest.json').read_text(encoding='utf-8'))
 
     chunks = {}
@@ -45,38 +47,37 @@ def build_standalone_html(out_path: pathlib.Path, quiet: bool = False) -> pathli
         f'window.__FM1_STANDALONE_MANIFEST__ = {safe_inline_js(json.dumps(manifest_json, separators=(",", ":")))};\n'
         f'window.__FM1_STANDALONE_CHUNKS__ = {safe_inline_js(json.dumps(chunks, separators=(",", ":")))};\n'
         f'window.__FM1_STANDALONE_DEMOS__ = {safe_inline_js(json.dumps(demos_json, separators=(",", ":")))};\n'
+        f'window.__FM1_STANDALONE_USER_SAMPLES__ = {safe_inline_js(json.dumps(user_samples_json, separators=(",", ":")))};\n'
         '</script>\n'
         '<script>\n'
         f'{safe_inline_js(presets_js)}\n'
         '</script>'
     )
 
-    html = replace_once(
+    html = replace_once_regex(
         html,
-        '<script src="k250_presets_and_zones.js?v=4"></script>',
+        r'<script src="k250_presets_and_zones\.js(?:\?v=\d+)?"></script>',
         payload_script,
         'presets script tag',
     )
 
-    html = replace_once(
+    m_demo = re.search(
+        r"(function loadFullDemos\(\)\s*\{\s*\n\s*if \(FULL_DEMOS\) return Promise\.resolve\(FULL_DEMOS\);\s*\n)(\s*if \(fullDemosPromise\) return fullDemosPromise;\s*\n\s*fullDemosPromise = fetch\('k250_demos\.json(?:\?v=\d+)?'\))",
         html,
-        """function loadFullDemos() {
-  if (FULL_DEMOS) return Promise.resolve(FULL_DEMOS);
-  if (fullDemosPromise) return fullDemosPromise;
-  fullDemosPromise = fetch('k250_demos.json?v=6')""",
-        """function loadFullDemos() {
-  if (FULL_DEMOS) return Promise.resolve(FULL_DEMOS);
-  if (window.__FM1_STANDALONE_DEMOS__) { FULL_DEMOS = window.__FM1_STANDALONE_DEMOS__; return Promise.resolve(FULL_DEMOS); }
-  if (fullDemosPromise) return fullDemosPromise;
-  fullDemosPromise = fetch('k250_demos.json?v=6')""",
-        'loadFullDemos',
     )
+    if not m_demo:
+        raise RuntimeError('Expected 1 occurrence of loadFullDemos')
+    html = html[:m_demo.start()] + (
+        m_demo.group(1)
+        + "  if (window.__FM1_STANDALONE_DEMOS__) { FULL_DEMOS = window.__FM1_STANDALONE_DEMOS__; return Promise.resolve(FULL_DEMOS); }\n"
+        + m_demo.group(2)
+    ) + html[m_demo.end():]
 
-    html = replace_once(
+    html = replace_once_regex(
         html,
-        """function initK250Manifest() {
+        re.escape("""function initK250Manifest() {
   if (k250ManifestPromise) return k250ManifestPromise;
-  k250ManifestPromise = fetch('k250_chunks/manifest.json')""",
+  k250ManifestPromise = fetch('k250_chunks/manifest.json')"""),
         """function initK250Manifest() {
   if (k250ManifestPromise) return k250ManifestPromise;
   if (window.__FM1_STANDALONE_MANIFEST__) {
@@ -91,11 +92,11 @@ def build_standalone_html(out_path: pathlib.Path, quiet: bool = False) -> pathli
         'initK250Manifest',
     )
 
-    html = replace_once(
+    html = replace_once_regex(
         html,
-        """function fetchK250Chunk(chunkIdx) {
+        re.escape("""function fetchK250Chunk(chunkIdx) {
   if (k250RawChunks[chunkIdx]) return Promise.resolve(k250RawChunks[chunkIdx]);
-  if (k250ChunkPromises[chunkIdx]) return k250ChunkPromises[chunkIdx];""",
+  if (k250ChunkPromises[chunkIdx]) return k250ChunkPromises[chunkIdx];"""),
         """function fetchK250Chunk(chunkIdx) {
   if (k250RawChunks[chunkIdx]) return Promise.resolve(k250RawChunks[chunkIdx]);
   if (window.__FM1_STANDALONE_CHUNKS__ && window.__FM1_STANDALONE_CHUNKS__[chunkIdx]) {

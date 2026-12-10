@@ -2,7 +2,7 @@
 
 > **Launch the Live Web UI:** [**Open FM-1 Stack Trace Unified Studio (Web UI + 240×240 Hardware LCD Mirror)**](https://jonludwig1234.github.io/fm1-stacktrace-cfw/) — runs directly in your browser with Web Audio synthesis, zero install required.
 
-**Open-source Custom Firmware (`FM1_K250_STACKTRACE.fwsc`) for the M-VAVE FM-1 Groovebox / Synthesizer**, built on FM1 Open V14 with 4 new Q23 fixed-point DSP synthesis engines, a 128-step Pro Sequencer, Euclidean & 303 Acid generators, an 8-scene clip launcher, live Grit & Punch FX, a zero-flash-write sample slicer, MIDI CC Learn, 5 built-in MIDI-driven showcase demos, and a standalone K250 & multi-engine browser workstation.
+**Open-source Custom Firmware (`FM1_OFFICIAL_OPEN.fwsc` / `FM1_K250_STACKTRACE.fwsc`) for the M-VAVE FM-1 Groovebox / Synthesizer**, built on FM1 Open V14 with 4 new Q23 fixed-point DSP synthesis engines (`+ K250 Sampler`), a 128-step Pro Sequencer, Euclidean & 303 Acid generators, an 8-scene clip launcher, live Grit & Punch FX, a zero-flash-write sample slicer, MIDI CC Learn, 6 built-in MIDI-driven showcase demos, USB WebMIDI custom K250/user sample bank flashing, and a standalone K250 & multi-engine browser workstation.
 
 > **Safety First:** Always back up your Projects, Samples, and DX7 Voice Banks via the [M-VAVE FM-1 Workbench](https://open.m-vave.com/fm1-workbench) before flashing any custom firmware. You can return to stock V15 at any time using the official Workbench.
 
@@ -19,8 +19,8 @@
 | **Grit & Punch Live FX** | **Overdrive**, **Bitcrusher**, **4-Stage Phaser**, **Sidechain Pump**, plus **Punch FX** (`STUTTER`, `TAPE STOP`, `WASH HPF`, `HALF-TIME`, `BIT SCATTER`) and `FILL` hold |
 | **Zero-Flash-Write Slicer** | Slice any of the 8 flash sample slots into 2, 4, or 8 pads with custom start/end % — **no flash wear** |
 | **MIDI CC Learn & USB Audio** | Map external MIDI CCs to Cutoff, Reso, Decay, Morph, Drive, Crush, Phaser, Sidechain, Punch FX, Fill, and USB Monitor; live USB Audio RX/TX telemetry |
-| **5 Built-In Showcase Demos** | **Beethoven Orchestra (56s)**, **Jazz Big-Band All-Star (112s)**, **Stars & Stripes March (87s)**, **Multi-Genre & EDM/Rock Showcase (102s)**, and **20th Century Fanfare (23s)** — stored as compact 24-PPQN MIDI streams in Flash (zero embedded WAVs) |
-| **Unified Web Workstation** | Standalone `FM1_Web_Workstation.html` (on GitHub Releases) with 53 curated Kurzweil K250 instruments (675 calibrated multi-samples), 7 live synth engines (`K250`, `DX7`, `VA`, `B303`, `D808`, `SID`, `GRAN`), 8-bus mixer, and 240×240 LCD mirror (plus FM-1 Workbench sources in [`web/`](web/)) |
+| **6 Built-In Showcase Demos** | **Beethoven Orchestra (56s)**, **Jazz Big-Band All-Star (112s)**, **Stars & Stripes March (87s)**, **K250 Sacred & Winter Suite (44s)**, **Modern Hip-Hop User-Sample Demo (44s)**, and **Metal Trap Fusion (45s)** — stored as compact 24-PPQN MIDI streams in Flash (zero embedded WAVs) |
+| **Unified Web Workstation** | Standalone `FM1_Web_Workstation.html` (on GitHub Releases) with 23 curated Kurzweil K250/K2000 ROM instruments + 7 Starter/User Sampled Instruments (`U01–U07` + custom drag-and-drop), 7 live synth engines (`K250`, `DX7`, `VA`, `B303`, `D808`, `SID`, `GRAN`), 8-bus mixer, USB WebMIDI Flash Bank Manager, and 240×240 LCD mirror (plus FM-1 Workbench sources in [`web/`](web/)) |
 
 ---
 
@@ -44,7 +44,7 @@
 
 - **CFW Engines & Sound Params:** On track view, select between `STOCK`, `VA POLY`, `TR-909`, `C64 SID`, and `GRANULAR`, and tweak the 4 Q23 engine parameters (`0–100`).
 - **128-Step Sequencer (Bank A/B):** Toggle Bank A (`1–64`) / Bank B (`65–128`) and edit per-step **Prob**, **Cond**, and **Ratchet (1×–4×)**.
-- **Demo Jukebox:** Open the **DEMO SONGS** bank (`preset_bank == 2`) from the preset/project browser to audition all 5 built-in MIDI showcase tracks directly on the hardware DSP.
+- **Demo Jukebox:** Open the **DEMO SONGS** bank (`preset_bank == 2`) from the preset/project browser to audition all 6 built-in MIDI showcase tracks directly on the hardware DSP.
 - **Zero-Wear Slicer:** Select a flash sample slot (`0–7`), set `2 / 4 / 8` slices and Start/End %, then apply to map slices across pads without writing to Flash.
 
 ---
@@ -59,11 +59,11 @@ https://github.com/jonludwig1234/fm1-stacktrace-cfw/releases/download/v1.0.0-sta
 
 ### Workstation & CFW Screenshots
 
-| Unified Studio & 5 Demo Songs | 8-Bus Mixer & FX LCD Mirror |
+| Unified Studio & 6 Demo Songs | 8-Bus Mixer & FX LCD Mirror |
 | :---: | :---: |
 | ![Workstation Overview](screenshots/01_workstation_overview.png) | ![8-Bus Stage Mixer](screenshots/03_8bus_stage_mixer.png) |
-| **53 Curated K250 Presets & Live Keybed** | **128-Step Pro Sequencer** |
-| ![53 K250 Presets Keybed](screenshots/02_k250_presets_keybed.png) | ![128-Step Sequencer](screenshots/04_128step_sequencer.png) |
+| **23 K250 ROM + 7 User Sample Presets & Keybed** | **128-Step Pro Sequencer** |
+| ![21 Kurzweil K250 Presets Keybed](screenshots/02_k250_presets_keybed.png) | ![128-Step Sequencer](screenshots/04_128step_sequencer.png) |
 | **7 Live Synth Engines Selector** | **Grit & Punch FX + Hardware Inspector** |
 | ![DX7 VA SID Engines](screenshots/05_dx7_va_sid_engines.png) | ![Grit FX and Granular](screenshots/06_slicer_granular_fx.png) |
 
@@ -71,24 +71,26 @@ https://github.com/jonludwig1234/fm1-stacktrace-cfw/releases/download/v1.0.0-sta
 
 ## Demo Songs & Walkthrough Videos
 
-All 5 mastered 48 kHz demo WAVs are checked into [`demos/`](demos/) and packaged on the latest [`v1.1.0-stacktrace`](../../releases/tag/v1.1.0-stacktrace) release (walkthrough MP4 videos are hosted in [`demos/`](demos/) and on [`v1.0.0-stacktrace`](../../releases/tag/v1.0.0-stacktrace)):
+All 6 mastered demo WAVs are checked into [`demos/`](demos/) and packaged on the latest [`v1.2.0-stacktrace`](../../releases/tag/v1.2.0-stacktrace) release (walkthrough MP4 videos are hosted in [`demos/`](demos/) and on [`v1.0.0-stacktrace`](../../releases/tag/v1.0.0-stacktrace)):
 
 - [`demos/FM1_K250_STACKTRACE_YOUTUBE_16x9.mp4`](demos/FM1_K250_STACKTRACE_YOUTUBE_16x9.mp4) — 5m 59s 16:9 feature walkthrough
 - [`demos/FM1_K250_STACKTRACE_SHORT_9x16.mp4`](demos/FM1_K250_STACKTRACE_SHORT_9x16.mp4) — 56s 9:16 vertical showcase
 - [`demos/FM1_K250_SONG1_ORCHESTRA_56s.wav`](demos/FM1_K250_SONG1_ORCHESTRA_56s.wav) — Beethoven Concerto No. 3 Orchestra (56s)
 - [`demos/FM1_K250_SONG2_JAZZ_112s.wav`](demos/FM1_K250_SONG2_JAZZ_112s.wav) — Jazz Big-Band All-Star (112s)
 - [`demos/FM1_K250_SONG3_MARCH_87s.wav`](demos/FM1_K250_SONG3_MARCH_87s.wav) — Stars & Stripes Forever March (87s)
-- [`demos/FM1_K250_SONG4_MIXED_102s.wav`](demos/FM1_K250_SONG4_MIXED_102s.wav) — Multi-Genre & EDM/Rock Showcase (102s)
-- [`demos/FM1_K250_SONG5_FOX_FANFARE_23s.wav`](demos/FM1_K250_SONG5_FOX_FANFARE_23s.wav) — 20th Century Fanfare (Bb Major Orchestral, 23s)
-- [`demos/20th_Century_Fox_Fanfare.mid`](demos/20th_Century_Fox_Fanfare.mid) — Standard MIDI File (SMF Type 1, 114 BPM)
+- [`demos/FM1_K250_SONG4_SUITE_44s.wav`](demos/FM1_K250_SONG4_SUITE_44s.wav) — K250 Sacred Pipe Organ & Winter Solstice Piano/Strings Suite (44s)
+- [`demos/FM1_K250_SONG5_HIPHOP_44s.wav`](demos/FM1_K250_SONG5_HIPHOP_44s.wav) — Modern Hip-Hop Instrumental powered by [`demos/user_hiphop_samples/`](demos/user_hiphop_samples/) User-Supplied WAV Samples (44s)
+- [`demos/FM1_K250_SONG6_METAL_TRAP_45s.wav`](demos/FM1_K250_SONG6_METAL_TRAP_45s.wav) — Heavy Metal Trap Fusion combining palm-muted djent/overdriven guitars, gliding 808 sub-bass, Sonor double-kicks, TR-808 hat ratchets, DX7 bells & gothic choir (45s)
 
 ---
 
-## Standalone Web Workstation
+## Standalone Web Workstation & K250 / User Sample Bank Controller
 
 Download `FM1_Web_Workstation.html` from [GitHub Releases](../../releases/latest) and open it directly in any modern Chromium/Firefox/Safari browser (self-contained offline HTML, no local server required), or bundle a fresh standalone build via `python3 tools/build_standalone_web.py`:
-- Audition all **53 curated Kurzweil K250 sampled instruments** (675 multi-samples) alongside **7 live synth engines** (`K250`, `DX7`, `VA`, `B303`, `D808`, `SID`, `GRAN`).
-- Play all **5 Showcase Demo Songs** live across the 8-bus studio mixer with per-track macros, 128-step sequencer, and live Grit & Punch FX.
+- **User-Supplied Sampled Instruments (`⬆ USER SAMPLES`)**: Import or drag-and-drop your own `.wav`, `.mp3`, `.ogg`, `.flac`, or `.aif` audio files cleanly into the Preset Browser (`USER` category), configure root MIDI pitch and `Loop` / `1-Shot` / `Drum` mode, swap starter slots (`U01–U07`) live while Demo 5 plays, play chromatically on the keybed/sequencer, and push custom instruments directly into the FM-1 hardware Flash Bank.
+- **Hardware K250 Bank Manager (`⚡ FM-1 K250 BANK`)**: Pick up to **16 Kurzweil K250 ROM or User-Supplied sampled instruments** (including the `Hip-Hop User` pack, trimmed/looped, `16k`/`32k` SEA5 compressed inside the FM-1's `456 KiB` flash bank) and stream them directly to physical FM-1 hardware over **USB WebMIDI SysEx** (`cmd 12/13/14`) — or export `.fm1bank` images — to drive the firmware's polyphonic chromatic **`K250 SAMPLER`** engine (`app/cfw_dsp.c`).
+- Audition all **23 curated Kurzweil K250/K2000 ROM instruments** + **User Sampled Instruments** alongside **7 live synth engines** (`K250`, `DX7`, `VA`, `B303`, `D808`, `SID`, `GRAN`).
+- Play all **6 Showcase Demo Songs** live across the 8-bus studio mixer with per-track macros, 128-step sequencer, and live Grit & Punch FX.
 - Preview the live **240×240 Hardware LCD Mirror** synchronously across `HOME`, `SEQ`, `FX`, and `EDIT` views.
 
 ---

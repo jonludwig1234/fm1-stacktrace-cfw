@@ -1490,13 +1490,33 @@ static __attribute__((noinline)) void edit_page_draw(unsigned visible)
             unsigned eng = cfw_dsp_engine_get(track);
             text(12, 60, "SOUND ENGINE (K7 SWITCH)", 1, DIM, PANEL);
             text(12, 76, cfw_dsp_engine_name(eng), 2, colors[track], PANEL);
-            text(12, 106, eng ? "ACTIVE CUSTOM CFW SYNTH ENGINE" : "STOCK FM1 SYNTH / SAMPLES", 1, TEXT, PANEL);
-            text(12, 124, "KEYS PLAY LIVE  K3-K6 ADJUST", 1, DIM, PANEL);
+            if (eng == CFW_ENG_K250) {
+                unsigned loaded = cfw_k250_loaded_count();
+                unsigned slot = cfw_dsp_param_get(track, 0U);
+                if (loaded) {
+                    text(12, 106, cfw_k250_slot_name(slot), 1, GREEN, PANEL);
+                    char sinfo[24]; strcpy(sinfo, "K250 BANK: "); decimal(sinfo + 11, (int)loaded, 1); strcat(sinfo, "/16");
+                    text(12, 124, sinfo, 1, TEXT, PANEL);
+                } else {
+                    text(12, 106, "NO K250 BANK LOADED YET", 1, AMBER, PANEL);
+                    text(12, 124, "SEND SAMPLES VIA WEB CONTROLLER", 1, DIM, PANEL);
+                }
+            } else {
+                text(12, 106, "STOCK FM1 SYNTH / SAMPLES", 1, TEXT, PANEL);
+                text(12, 124, "KEYS PLAY LIVE  K3-K6 ADJUST", 1, DIM, PANEL);
+            }
             text(12, 142, "SAVE: TOGGLE 128-STEP PHRASE", 1, DIM, PANEL);
             unsigned len128 = cfw_seq_length_get(track);
             text(12, 162, "LEN:", 1, DIM, PANEL); number(42, 162, (int)len128, 3, 1, ACCENT, PANEL);
             for (unsigned c = 0; c < 4; ++c) {
-                char v[12]; decimal(v, (int)cfw_dsp_param_get(track, c), 1);
+                char v[12];
+                if (eng == CFW_ENG_K250 && c == 0U) {
+                    unsigned s = cfw_dsp_param_get(track, 0U);
+                    if (s >= CFW_K250_SLOTS) strcpy(v, "KIT");
+                    else { decimal(v, (int)(s + 1U), 1); }
+                } else {
+                    decimal(v, (int)cfw_dsp_param_get(track, c), 1);
+                }
                 knob(c, cfw_dsp_param_label(eng, c), v, colors[c]);
             }
         } else if (cfw_tab == 1) {

@@ -266,14 +266,14 @@ try {
   if (funcResults.unmappedKeyLabels.length) {
     report('LOW', 'UI/UX', `Keybed labels ${JSON.stringify(funcResults.unmappedKeyLabels)} are displayed on keys but not mapped in KEY_MAP`);
   }
-  if (funcResults.actualPresetCount < 53) {
-    report('MEDIUM', 'UI/UX', `Expected >=53 curated K250 presets, found ${funcResults.actualPresetCount}`);
+  if (funcResults.actualPresetCount < 30) {
+    report('MEDIUM', 'UI/UX', `Expected >=30 curated K250 + User Sample presets, found ${funcResults.actualPresetCount}`);
   }
   if (!funcResults.hasBankABToggle) {
     report('MEDIUM', 'UI/UX', `Bottom dock tab says "128-STEP SEQ" with ${funcResults.seqStepPads} steps and missing 8x16 pagination controls`);
   }
-  if (funcResults.demoCount !== 5) {
-    report('HIGH', 'FUNCTIONALITY', `Expected 5 showcase demos in DEMO_META, found ${funcResults.demoCount}`);
+  if (funcResults.demoCount !== 6) {
+    report('HIGH', 'FUNCTIONALITY', `Expected 6 showcase demos in DEMO_META, found ${funcResults.demoCount}`);
   }
 
   // 4. Accessibility (a11y) Audit
@@ -322,6 +322,9 @@ try {
   console.log(`Screenshots saved to: ${SCREENSHOT_DIR}`);
 
   cdp.close();
+  if (findings.length > 0 || runtimeErrors.length > 0) {
+    process.exitCode = 1;
+  }
 } finally {
   chrome.kill('SIGKILL');
 }

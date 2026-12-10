@@ -6,12 +6,11 @@
 
 enum cfw_engine {
     CFW_ENG_STOCK = 0,
-    CFW_ENG_VA_POLY,
-    CFW_ENG_TR909,
-    CFW_ENG_C64_SID,
-    CFW_ENG_GRANULAR,
+    CFW_ENG_K250,
     CFW_ENG_COUNT
 };
+
+enum { CFW_K250_SLOTS = 16 };
 
 enum cfw_punch_fx {
     CFW_PUNCH_OFF = 0,
@@ -91,5 +90,16 @@ int cfw_learn_get_cc(unsigned target);
 void cfw_learn_clear(unsigned target);
 void cfw_learn_on_cc(unsigned track_active, uint8_t ch, uint8_t cc, uint8_t val);
 const char *cfw_learn_target_name(unsigned target);
+
+/* User-curated K250 SEA5 flash bank bindings (control task, under engine pause). */
+void cfw_k250_unbind_all(void);
+void cfw_k250_bind_slot(unsigned slot, const uint8_t *data, uint32_t bytes,
+                        uint32_t frames, const char *name,
+                        uint8_t root_meta, uint8_t loop_meta);
+void cfw_k250_bind_commit(void);
+unsigned cfw_k250_slot_active(unsigned slot);
+unsigned cfw_k250_loaded_count(void);
+const char *cfw_k250_slot_name(unsigned slot);
+unsigned cfw_k250_active_voices(void);
 
 #endif
