@@ -19,6 +19,8 @@ __attribute__((unused)) const char * cfw_dsp_punch_name(unsigned mode) { return 
 __attribute__((unused)) void cfw_dsp_reset(void) {}
 __attribute__((unused)) unsigned cfw_dsp_usb_rx_active(void) { return 0; }
 __attribute__((unused)) unsigned cfw_dsp_usb_tx_active(void) { return 0; }
+__attribute__((unused)) unsigned cfw_k250_loaded_count(void) { return 1; }
+__attribute__((unused)) const char * cfw_k250_slot_name(unsigned slot) { (void)slot; return "CONCERT PNO"; }
 __attribute__((unused)) void cfw_learn_arm(unsigned target) {}
 __attribute__((unused)) unsigned cfw_learn_armed_target(void) { return 0; }
 __attribute__((unused)) void cfw_learn_clear(unsigned target) {}

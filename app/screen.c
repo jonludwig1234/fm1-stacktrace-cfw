@@ -1495,7 +1495,7 @@ static __attribute__((noinline)) void edit_page_draw(unsigned visible)
                 unsigned slot = cfw_dsp_param_get(track, 0U);
                 if (loaded) {
                     text(12, 106, cfw_k250_slot_name(slot), 1, GREEN, PANEL);
-                    char sinfo[24]; strcpy(sinfo, "K250 BANK: "); decimal(sinfo + 11, (int)loaded, 1); strcat(sinfo, "/16");
+                    char sinfo[24]; strcpy(sinfo, "K250 BANK: "); decimal(sinfo + 11, (int)loaded, 1); strcat(sinfo, "/32");
                     text(12, 124, sinfo, 1, TEXT, PANEL);
                 } else {
                     text(12, 106, "NO K250 BANK LOADED YET", 1, AMBER, PANEL);

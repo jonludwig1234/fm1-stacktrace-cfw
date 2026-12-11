@@ -34,6 +34,13 @@ jobs:
             tests/test_ui_redesign.c -o /tmp/test_ui_redesign -lm
           /tmp/test_ui_redesign
 
+      - name: Run K250 32-slot & Multi-Sample Keygroup DSP tests (ASan+UBSan)
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -Iapp -Iapp/synth -Isdk/include \
+            tests/test_cfw_dsp_keygroups.c -o /tmp/test_cfw_dsp_keygroups -lm
+          /tmp/test_cfw_dsp_keygroups
+
   web-studio-audit:
     name: Mirror Check, Standalone Bundle & Headless Chrome UI Audit
     runs-on: ubuntu-latest

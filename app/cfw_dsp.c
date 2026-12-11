@@ -104,6 +104,7 @@ struct k250_slot_info {
     uint8_t root_midi;
     uint8_t half_rate;
     uint8_t is_drum;
+    uint8_t zone_hi;
     char name[16];
 };
 static struct k250_slot_info k250_slots[CFW_K250_SLOTS];
@@ -194,9 +195,28 @@ static FM1_AUDIO_CODE void k250_note_on(uint8_t track, uint8_t note, uint8_t vel
 {
     if (!k250_bank_ready) return;
     unsigned slot_param = track_params[track][0];
-    unsigned slot = slot_param >= CFW_K250_SLOTS
-        ? ((note >= 36U ? (note - 36U) : note) & (CFW_K250_SLOTS - 1U))
-        : slot_param;
+    unsigned slot;
+    if (slot_param >= CFW_K250_SLOTS) {
+        slot = (note >= 36U ? (note - 36U) : note) & (CFW_K250_SLOTS - 1U);
+    } else {
+        slot = slot_param;
+        if (k250_slots[slot].zone_hi > 0U && !k250_slots[slot].is_drum) {
+            unsigned head = slot;
+            while (head > 0U && k250_slots[head - 1U].zone_hi > 0U &&
+                   k250_slots[head - 1U].zone_hi < 127U &&
+                   !k250_slots[head - 1U].is_drum) {
+                --head;
+            }
+            unsigned z = head;
+            while (z + 1U < CFW_K250_SLOTS &&
+                   k250_slots[z].zone_hi > 0U && k250_slots[z].zone_hi < 127U &&
+                   note > k250_slots[z].zone_hi &&
+                   k250_slots[z + 1U].data && k250_slots[z + 1U].zone_hi > 0U) {
+                ++z;
+            }
+            slot = z;
+        }
+    }
     const struct k250_slot_info *s = &k250_slots[slot];
     if (!s->data || !s->frames) return;
 
@@ -586,7 +606,7 @@ void cfw_k250_unbind_all(void)
 
 void cfw_k250_bind_slot(unsigned slot, const uint8_t *data, uint32_t bytes,
                         uint32_t frames, const char *name,
-                        uint8_t root_meta, uint8_t loop_meta)
+                        uint8_t root_meta, uint8_t loop_meta, uint8_t zone_hi)
 {
     if (slot >= CFW_K250_SLOTS) return;
     struct k250_slot_info *s = &k250_slots[slot];
@@ -599,6 +619,7 @@ void cfw_k250_bind_slot(unsigned slot, const uint8_t *data, uint32_t bytes,
     s->root_midi = (root >= 12U && root <= 108U) ? root : 60U;
     s->half_rate = (root_meta >> 7) & 1U;
     s->is_drum = (loop_meta == 255U) ? 1U : 0U;
+    s->zone_hi = zone_hi <= 127U ? zone_hi : 0U;
     if (loop_meta >= 1U && loop_meta <= 254U) {
         uint32_t chunks = bytes / K250_CHUNK_BYTES;
         uint32_t loop_chunk = (chunks * (uint32_t)loop_meta) / 255U;

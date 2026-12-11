@@ -10,7 +10,7 @@ enum cfw_engine {
     CFW_ENG_COUNT
 };
 
-enum { CFW_K250_SLOTS = 16 };
+enum { CFW_K250_SLOTS = 32 };
 
 enum cfw_punch_fx {
     CFW_PUNCH_OFF = 0,
@@ -95,7 +95,7 @@ const char *cfw_learn_target_name(unsigned target);
 void cfw_k250_unbind_all(void);
 void cfw_k250_bind_slot(unsigned slot, const uint8_t *data, uint32_t bytes,
                         uint32_t frames, const char *name,
-                        uint8_t root_meta, uint8_t loop_meta);
+                        uint8_t root_meta, uint8_t loop_meta, uint8_t zone_hi);
 void cfw_k250_bind_commit(void);
 unsigned cfw_k250_slot_active(unsigned slot);
 unsigned cfw_k250_loaded_count(void);

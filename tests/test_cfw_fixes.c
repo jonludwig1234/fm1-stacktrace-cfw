@@ -82,14 +82,18 @@ void groove_sequence_defaults(struct groove_sequence_options *o)
     for (unsigned i = 0; i < GROOVE_LOCKS; ++i) o->lock[i].track = 255;
 }
 void groove_project_arp_defaults(struct groove_project *p) { memset(p->arp, 0, sizeof p->arp); }
-static unsigned cfw_k250_bound_mask = 0;
-void cfw_k250_unbind_all(void) { cfw_k250_bound_mask = 0; }
+static uint32_t cfw_k250_bound_mask = 0;
+static uint8_t cfw_k250_zone_seen[32];
+void cfw_k250_unbind_all(void) { cfw_k250_bound_mask = 0; memset(cfw_k250_zone_seen, 0, sizeof cfw_k250_zone_seen); }
 void cfw_k250_bind_slot(unsigned slot, const uint8_t *data, uint32_t bytes,
                         uint32_t frames, const char *name,
-                        uint8_t root_meta, uint8_t loop_meta)
+                        uint8_t root_meta, uint8_t loop_meta, uint8_t zone_hi)
 {
     (void)data; (void)bytes; (void)frames; (void)name; (void)root_meta; (void)loop_meta;
-    if (slot < 16U) cfw_k250_bound_mask |= (1U << slot);
+    if (slot < 32U) {
+        cfw_k250_bound_mask |= (1U << slot);
+        cfw_k250_zone_seen[slot] = zone_hi;
+    }
 }
 void cfw_k250_bind_commit(void) {}
 int sampledrum_bind(unsigned pad, const uint8_t *data, unsigned bytes, unsigned frames, const char *name)
@@ -139,6 +143,7 @@ void cfw_dsp_set_track_engine(unsigned track, unsigned engine) { (void)track; (v
 unsigned cfw_dsp_get_track_engine(unsigned track) { (void)track; return 0; }
 void cfw_dsp_set_sampler_loop(unsigned pad, unsigned mode) { (void)pad; (void)mode; }
 void cfw_dsp_set_param(unsigned track, unsigned param, int32_t value) { (void)track; (void)param; (void)value; }
+unsigned cfw_dsp_param_get(unsigned track, unsigned idx) { (void)track; (void)idx; return 0; }
 unsigned groove_step_setting(unsigned track, unsigned step, unsigned setting) { (void)track; (void)step; (void)setting; return 0; }
 int groove_step_setting_edit(unsigned track, unsigned step, unsigned setting, int delta) { (void)track; (void)step; (void)setting; (void)delta; return 0; }
 unsigned groove_pad_count(unsigned track) { (void)track; return 0; }
@@ -296,12 +301,57 @@ static void test_all_6_demos_exact_midi_playback(void)
     }
 }
 
+/* ---- Test 5: v2 32-Slot K250 Bank + Keygroup Zone Metadata ---- */
+static void test_v2_32slot_and_keygroup_bank(void)
+{
+    memset(flash_buf, 0xff, sizeof flash_buf);
+    struct {
+        uint32_t magic, version, bytes, crc, commit, rate, reserved[2];
+        struct { uint32_t offset, frames, bytes; char name[16]; } entry[32];
+        uint8_t root_meta[32], loop_meta[32], zone_hi[32];
+    } hdr;
+    memset(&hdr, 0, sizeof hdr);
+    hdr.magic = 0x53314d46U;
+    hdr.version = 2U;
+    hdr.rate = 32000U;
+    hdr.reserved[0] = 0x3035324BU; /* 'K250' */
+    uint32_t cur = 1024U;
+    for (unsigned i = 0; i < 32U; ++i) {
+        hdr.entry[i].offset = cur;
+        hdr.entry[i].frames = 320U;
+        hdr.entry[i].bytes = SAMPLE_DRUM_CHUNK_BYTES;
+        snprintf(hdr.entry[i].name, sizeof hdr.entry[i].name, "S%02u", i + 1U);
+        hdr.root_meta[i] = (uint8_t)(0x80U | 60U);
+        hdr.loop_meta[i] = 64U;
+        if (i == 0) hdr.zone_hi[i] = 52U;
+        else if (i == 1) hdr.zone_hi[i] = 74U;
+        else if (i == 2) hdr.zone_hi[i] = 127U;
+        uint8_t *ch = flash_buf + GROOVE_SAMPLE_OFFSET + cur;
+        memset(ch, 0, SAMPLE_DRUM_CHUNK_BYTES);
+        ch[0] = 1; ch[1] = 0x45; ch[2] = 20; ch[3] = 0x5a;
+        cur += SAMPLE_DRUM_CHUNK_BYTES;
+    }
+    hdr.bytes = cur;
+    memcpy(flash_buf + GROOVE_SAMPLE_OFFSET, &hdr, sizeof hdr);
+    hdr.crc = ~groove_crc32(~0U, flash_buf + GROOVE_SAMPLE_OFFSET, hdr.bytes);
+    memcpy(flash_buf + GROOVE_SAMPLE_OFFSET, &hdr, sizeof hdr);
+
+    groove_samples_init();
+    while (groove_samples_status() == 1)
+        groove_samples_poll();
+    CHECK(groove_samples_status() == 2, "v2 32-slot K250 bank must validate cleanly");
+    CHECK(cfw_k250_bound_mask == 0xFFFFFFFFU, "all 32 K250 slots must bind");
+    CHECK(cfw_k250_zone_seen[0] == 52U && cfw_k250_zone_seen[1] == 74U && cfw_k250_zone_seen[2] == 127U,
+          "keygroup upper split notes must propagate cleanly from v2 header");
+}
+
 int main(void)
 {
     test_factory_demo_fox();
     test_demo_lz77_dist_zero();
     test_samples_bind_slices_clamp();
     test_all_6_demos_exact_midi_playback();
+    test_v2_32slot_and_keygroup_bank();
 
     if (failures) {
         fprintf(stderr, "TOTAL FAILURES: %d\n", failures);

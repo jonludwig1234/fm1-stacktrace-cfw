@@ -325,9 +325,10 @@
   .hwbank-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; }
   .hwbank-meter { flex: 1; min-width: 140px; height: 8px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
   .hwbank-meter-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #22c55e); transition: width .2s; }
-  .hwbank-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 6px; max-height: 150px; overflow-y: auto; padding-right: 2px; }
+  .hwbank-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 6px; max-height: 158px; overflow-y: auto; padding-right: 2px; }
   .hwbank-slot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 8px; border-radius: 6px; background: var(--bg-panel); border: 1px solid var(--border); font-size: 11px; }
   .hwbank-slot.drum { border-color: rgba(245,158,11,0.45); }
+  .hwbank-slot.kg { border-color: rgba(34,211,238,0.50); }
   .hwbank-slot-meta { display: flex; flex-direction: column; min-width: 0; }
   .hwbank-slot-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-primary); }
   .hwbank-slot-sub { font-family: var(--mono); font-size: 9px; color: var(--text-muted); }
@@ -3663,7 +3664,7 @@ animateScope();
 // ============================================================================
 // FM-1 Web Controller: Curated K250 Hardware Bank Packer, SEA5 & WebMIDI SysEx
 // ============================================================================
-const FM1_BANK_LIMIT = 462848; // GROOVE_SAMPLE_LIMIT (452 KiB)
+const FM1_BANK_LIMIT = 446464; // GROOVE_SAMPLE_LIMIT (436 KiB)
 const SEA5_DQT = new Int16Array([
     1,-1,3,-3,5,-5,7,-7,9,-9,11,-11,13,-13,15,-15,
     17,-17,19,-19,21,-21,23,-23,25,-25,27,-27,29,-29,31,-31,
@@ -3789,12 +3790,43 @@ function fm1Crc32Headerless(buf) {
   return (~crc) >>> 0;
 }
 
+const HW_BANK_MAX_SLOTS = 32;
 const HW_BANK_STORAGE_KEY = 'fm1_hw_k250_bank_v2';
 const HW_BANK_PACKS = {
-  cinema: [1, 73, 161, 209, 210, 59, 242, 49],
-  jazz:   [1, 3, 49, 52, 235, 241, 36, 224],
-  band:   [1, 4, 36, 49, 52, 53, 234, 235],
-  hiphop: [901, 902, 903, 904, 905, 906, 907, 1]
+  cinema: [
+    { id: 1, testMidi: 40, zoneHi: 52, zoneTag: 'LO' },
+    { id: 1, testMidi: 60, zoneHi: 74, zoneTag: 'MD' },
+    { id: 1, testMidi: 84, zoneHi: 127, zoneTag: 'HI' },
+    { id: 73, testMidi: 43, zoneHi: 55, zoneTag: 'LO' },
+    { id: 73, testMidi: 60, zoneHi: 74, zoneTag: 'MD' },
+    { id: 73, testMidi: 81, zoneHi: 127, zoneTag: 'HI' },
+    161, 59, 901, 906, 209, 210, 242, 225, 224, 3, 49, 234
+  ],
+  jazz: [
+    { id: 3, testMidi: 40, zoneHi: 52, zoneTag: 'LO' },
+    { id: 3, testMidi: 60, zoneHi: 74, zoneTag: 'MD' },
+    { id: 3, testMidi: 84, zoneHi: 127, zoneTag: 'HI' },
+    { id: 902, testMidi: 48, zoneHi: 59, zoneTag: 'LO' },
+    { id: 902, testMidi: 64, zoneHi: 127, zoneTag: 'HI' },
+    901, 49, 52, 36, 904, 905, 906, 241, 234, 903, 73
+  ],
+  band: [
+    { id: 192, testMidi: 40, zoneHi: 55, zoneTag: 'LO' },
+    { id: 192, testMidi: 62, zoneHi: 127, zoneTag: 'HI' },
+    { id: 191, testMidi: 52, zoneHi: 67, zoneTag: 'MD' },
+    { id: 191, testMidi: 76, zoneHi: 127, zoneTag: 'HI' },
+    { id: 4, testMidi: 45, zoneHi: 62, zoneTag: 'LO' },
+    { id: 4, testMidi: 72, zoneHi: 127, zoneTag: 'HI' },
+    53, 52, 36, 901, 235, 237, 234, 240, 161, 73
+  ],
+  hiphop: [
+    { id: 902, testMidi: 48, zoneHi: 62, zoneTag: 'LO' },
+    { id: 902, testMidi: 67, zoneHi: 127, zoneTag: 'HI' },
+    { id: 3, testMidi: 43, zoneHi: 59, zoneTag: 'LO' },
+    { id: 3, testMidi: 67, zoneHi: 127, zoneTag: 'HI' },
+    901, 903, 904, 905, 906, 907, 36, 237, 234, 240, 191
+  ],
+  master: [1,2,3,4,36,49,52,53,59,73,161,191,192,209,210,224,225,234,235,237,240,241,242,901,902,903,904,905,906,907]
 };
 let hwBankState = {
   slots: [],
@@ -3803,7 +3835,7 @@ let hwBankState = {
   inputs: [],
   outId: '',
   inId: '',
-  statusMsg: 'Idle — pick up to 16 K250 instruments and connect FM-1 over USB WebMIDI.',
+  statusMsg: 'Idle — pick up to 32 K250 / Keygroup slots and connect FM-1 over USB WebMIDI.',
   flashing: false,
   flashPct: 0,
   tokCounter: 1,
@@ -3816,7 +3848,9 @@ function estimateSlotBytes(sl) {
   return Math.ceil(frames / 320) * 228;
 }
 function estimateBankBytes() {
-  return hwBankState.slots.reduce((a, s) => a + estimateSlotBytes(s), 512);
+  const hasKg = hwBankState.slots.some(s => (s.zoneHi || 0) > 0);
+  const hdrSz = (hwBankState.slots.length > 16 || hasKg) ? 1024 : 512;
+  return hwBankState.slots.reduce((a, s) => a + estimateSlotBytes(s), hdrSz);
 }
 function saveHwBankState() {
   try { localStorage.setItem(HW_BANK_STORAGE_KEY, JSON.stringify(hwBankState.slots)); } catch {}
@@ -3827,7 +3861,7 @@ function initDefaultHwBank() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length) {
-        hwBankState.slots = parsed.filter(s => PRESETS[s.presetIdx]).slice(0, 16);
+        hwBankState.slots = parsed.filter(s => PRESETS[s.presetIdx]).slice(0, HW_BANK_MAX_SLOTS);
         if (hwBankState.slots.length) return;
       }
     }
@@ -3837,15 +3871,19 @@ function initDefaultHwBank() {
 function loadHwPack(packKey) {
   const wants = HW_BANK_PACKS[packKey] || [];
   hwBankState.slots = [];
-  for (const id of wants) {
+  for (const item of wants) {
+    const isObj = item && typeof item === 'object';
+    const id = isObj ? item.id : item;
     const idx = PRESETS.findIndex(p => (p.k250 && p.k250.id === id) || (p.userSample && p.userSample.id === id));
-    if (idx >= 0) addPresetToHwBank(idx, true);
+    if (idx >= 0) {
+      addPresetToHwBank(idx, true, isObj ? { testMidi: item.testMidi, zoneHi: item.zoneHi, zoneTag: item.zoneTag } : null);
+    }
   }
   saveHwBankState();
   if (state.activeDrawer === 'hwbank') renderDrawer();
 }
-function addPresetToHwBank(presetIdx, silent = false) {
-  if (hwBankState.slots.length >= 16) return;
+function addPresetToHwBank(presetIdx, silent = false, opts = null) {
+  if (hwBankState.slots.length >= HW_BANK_MAX_SLOTS) return;
   const p = PRESETS[presetIdx];
   if (!p || (!p.k250 && !p.userSample)) return;
   const kp = p.k250;
@@ -3854,9 +3892,31 @@ function addPresetToHwBank(presetIdx, silent = false) {
     ? Boolean(us.isDrum || us.type === 'user_kit')
     : (kp.type === 'drums' || kp.type === 'drum_kit' || kp.type === 'symphonic_perc' || p.cat === 'DRUMS');
   const durSec = isDrum ? 0.42 : 0.72;
-  hwBankState.slots.push({ presetIdx, halfRate: !isDrum, durSec, isDrum });
+  const sl = { presetIdx, halfRate: !isDrum, durSec, isDrum };
+  if (opts && !isDrum) {
+    if (opts.testMidi) sl.testMidi = opts.testMidi;
+    if (opts.zoneHi) sl.zoneHi = opts.zoneHi;
+    if (opts.zoneTag) sl.zoneTag = opts.zoneTag;
+  }
+  hwBankState.slots.push(sl);
   saveHwBankState();
   if (!silent && state.activeDrawer === 'hwbank') renderDrawer();
+}
+function addKeygroupToHwBank(presetIdx) {
+  if (hwBankState.slots.length > HW_BANK_MAX_SLOTS - 3) {
+    hwBankState.statusMsg = 'Need at least 3 free slots for a 3-zone Keygroup (32 max).';
+    if (state.activeDrawer === 'hwbank') renderDrawer();
+    return;
+  }
+  const zones = [
+    { testMidi: 40, zoneHi: 52, zoneTag: 'LO' },
+    { testMidi: 60, zoneHi: 74, zoneTag: 'MD' },
+    { testMidi: 84, zoneHi: 127, zoneTag: 'HI' }
+  ];
+  for (const z of zones) addPresetToHwBank(presetIdx, true, z);
+  hwBankState.statusMsg = `✓ Added 3-Zone Multi-Sample Keygroup (C2–E3 / F3–D5 / D#5+). Select head slot on FM-1 to play!`;
+  saveHwBankState();
+  if (state.activeDrawer === 'hwbank') renderDrawer();
 }
 
 async function connectFm1Midi() {
@@ -3995,7 +4055,7 @@ async function captureK250SlotForHw(slotCfg) {
   } else {
     const kp = p.k250;
     const isBass = /BASS|CELLO|TUBA|CONTRABASS/i.test(p.name);
-    testMidi = slotCfg.isDrum ? 36 : (isBass ? 48 : 60);
+    testMidi = slotCfg.testMidi || (slotCfg.isDrum ? 36 : (isBass ? 48 : 60));
     const silent = audioCtx.createGain(); silent.gain.value = 0;
     const cap = { key: kp.layer || null, pitchRatio: 1.0, midiNote: testMidi, canLoop: !slotCfg.isDrum };
     const origPSV = window.playSamplerVoice, origRAV = window.registerActiveVoice, origBus = window.getTrackBusNode;
@@ -4067,25 +4127,31 @@ async function captureK250SlotForHw(slotCfg) {
     pcm16[i] = s > 32767 ? 32767 : (s < -32768 ? -32768 : s);
   }
   const sea = fm1SeaEncode(pcm16);
-  const cleanName = p.name.replace(/^\d+:\s*/, '').replace(/[^A-Za-z0-9 +\-/]/g, '').slice(0, 15) || 'K250';
-  return { sea, frames: alignedFrames, name: cleanName, rootMeta: (slotCfg.halfRate ? 0x80 : 0) | rootMidi, loopMeta };
+  const rawBase = p.name.replace(/^\d+:\s*/, '').replace(/[^A-Za-z0-9 +\-/]/g, '');
+  const tag = slotCfg.zoneTag ? ` ${slotCfg.zoneTag}` : '';
+  const cleanName = (rawBase.slice(0, 15 - tag.length).trim() + tag) || 'K250';
+  return { sea, frames: alignedFrames, name: cleanName, rootMeta: (slotCfg.halfRate ? 0x80 : 0) | rootMidi, loopMeta, zoneHi: slotCfg.zoneHi || 0 };
 }
 
 async function compileFm1K250Bank() {
   if (!hwBankState.slots.length) throw new Error('Add at least 1 K250 instrument first.');
+  if (hwBankState.slots.length > HW_BANK_MAX_SLOTS) throw new Error(`Bank supports at most ${HW_BANK_MAX_SLOTS} slots.`);
   const encoded = [];
   for (let i = 0; i < hwBankState.slots.length; i++) {
     hwBankState.statusMsg = `Encoding K250 slot ${i + 1}/${hwBankState.slots.length}...`;
     if (state.activeDrawer === 'hwbank') renderDrawer();
     encoded.push(await captureK250SlotForHw(hwBankState.slots[i]));
   }
-  const totalBytes = encoded.reduce((a, e) => a + e.sea.length, 512);
+  const useV2 = encoded.length > 16 || encoded.some(e => (e.zoneHi || 0) > 0);
+  const hdrBytes = useV2 ? 1024 : 512;
+  const maxSlots = useV2 ? 32 : 16;
+  const totalBytes = encoded.reduce((a, e) => a + e.sea.length, hdrBytes);
   if (totalBytes > FM1_BANK_LIMIT) throw new Error(`Bank ${(totalBytes / 1024).toFixed(1)} KB exceeds ${(FM1_BANK_LIMIT / 1024).toFixed(0)} KB flash cap.`);
 
   const img = new Uint8Array(totalBytes);
   const dv = new DataView(img.buffer);
   dv.setUint32(0, 0x53314d46, true); // 'FM1S'
-  dv.setUint32(4, 1, true);
+  dv.setUint32(4, useV2 ? 2 : 1, true);
   dv.setUint32(8, totalBytes, true);
   dv.setUint32(12, 0, true);
   dv.setUint32(16, 0, true);
@@ -4093,8 +4159,8 @@ async function compileFm1K250Bank() {
   dv.setUint32(24, 0x3035324B, true); // 'K250' metadata marker
   dv.setUint32(28, 0, true);
 
-  let offset = 512;
-  for (let i = 0; i < 16; i++) {
+  let offset = hdrBytes;
+  for (let i = 0; i < maxSlots; i++) {
     const eBase = 32 + i * 28;
     dv.setUint32(eBase, offset, true);
     if (i < encoded.length) {
@@ -4102,8 +4168,14 @@ async function compileFm1K250Bank() {
       dv.setUint32(eBase + 4, sl.frames, true);
       dv.setUint32(eBase + 8, sl.sea.length, true);
       for (let c = 0; c < 15 && c < sl.name.length; c++) img[eBase + 12 + c] = sl.name.charCodeAt(c);
-      img[480 + i] = sl.rootMeta;
-      img[496 + i] = sl.loopMeta;
+      if (useV2) {
+        img[928 + i] = sl.rootMeta;
+        img[960 + i] = sl.loopMeta;
+        img[992 + i] = sl.zoneHi || 0;
+      } else {
+        img[480 + i] = sl.rootMeta;
+        img[496 + i] = sl.loopMeta;
+      }
       img.set(sl.sea, offset);
       offset += sl.sea.length;
     } else {
@@ -4113,6 +4185,8 @@ async function compileFm1K250Bank() {
   }
   dv.setUint32(12, fm1Crc32Headerless(img), true);
   hwBankState.lastBuiltBytes = img;
+  hwBankState.statusMsg = `✓ Compiled ${encoded.length} slots (${(totalBytes / 1024).toFixed(1)} KB, ${useV2 ? 'v2 32-Slot+KG' : 'v1 16-Slot'}).`;
+  if (state.activeDrawer === 'hwbank') renderDrawer();
   return img;
 }
 
@@ -4165,17 +4239,20 @@ function renderHwBankDrawer(drawer) {
   const est = estimateBankBytes();
   const pct = Math.min(100, Math.round((est * 100) / FM1_BANK_LIMIT));
   const over = est > FM1_BANK_LIMIT;
+  const hasKg = hwBankState.slots.some(s => (s.zoneHi || 0) > 0);
+  const fmtBadge = (hwBankState.slots.length > 16 || hasKg) ? 'v2 32-Slot+KG' : 'v1 16-Slot';
   drawer.innerHTML = `
     <div class="hwbank-row">
       <div style="font-size:11px;color:var(--text-secondary)">
-        <strong>FM-1 User K250 Flash Bank</strong> · ${hwBankState.slots.length}/16 slots ·
+        <strong>FM-1 User K250 Flash Bank</strong> · ${hwBankState.slots.length}/${HW_BANK_MAX_SLOTS} slots (${fmtBadge}) ·
         <span style="font-family:var(--mono);color:${over ? '#f87171' : 'var(--text-primary)'}">${(est / 1024).toFixed(0)} / ${(FM1_BANK_LIMIT / 1024).toFixed(0)} KB</span>
       </div>
       <div class="hwbank-meter"><div class="hwbank-meter-fill" id="hwFlashProg" style="width:${hwBankState.flashing ? hwBankState.flashPct : pct}%;background:${over ? '#ef4444' : ''}"></div></div>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button class="btn mini" id="hwPackMaster" style="border-color:rgba(34,211,238,0.5);color:#22d3ee">All 30 Studio</button>
         <button class="btn mini" id="hwPackCinema">Film Score</button>
         <button class="btn mini" id="hwPackJazz">Jazz Combo</button>
-        <button class="btn mini" id="hwPackBand">Band/Rock</button>
+        <button class="btn mini" id="hwPackBand">Rock/Metal</button>
         <button class="btn mini" id="hwPackHiphop" style="border-color:rgba(52,211,153,0.45);color:#34d399">Hip-Hop User</button>
         <button class="btn mini" id="hwPackClear">Clear</button>
       </div>
@@ -4184,10 +4261,11 @@ function renderHwBankDrawer(drawer) {
       ${hwBankState.slots.length ? hwBankState.slots.map((s, i) => {
         const p = PRESETS[s.presetIdx];
         const kb = (estimateSlotBytes(s) / 1024).toFixed(0);
-        return `<div class="hwbank-slot ${s.isDrum ? 'drum' : ''}">
+        const kgTxt = (s.zoneHi || 0) > 0 ? ` · KG≤${s.zoneHi}` : '';
+        return `<div class="hwbank-slot ${s.isDrum ? 'drum' : ((s.zoneHi || 0) > 0 ? 'kg' : '')}">
           <div class="hwbank-slot-meta">
-            <span class="hwbank-slot-name">${i + 1}. ${p ? p.name.replace(/^\d+:\s*/, '') : 'Slot'}</span>
-            <span class="hwbank-slot-sub">${p?.isUser ? 'USER · ' : ''}${s.halfRate ? '16k' : '32k'} · ${s.isDrum ? '1-SHOT' : 'LOOP'} · ${kb}KB</span>
+            <span class="hwbank-slot-name">${i + 1}. ${p ? p.name.replace(/^\d+:\s*/, '') : 'Slot'}${s.zoneTag ? ` [${s.zoneTag}]` : ''}</span>
+            <span class="hwbank-slot-sub">${p?.isUser ? 'USR · ' : ''}${s.halfRate ? '16k' : '32k'} ${s.isDrum ? '1-SH' : 'LP'}${kgTxt} · ${kb}KB</span>
           </div>
           <div class="hwbank-slot-acts">
             <button class="btn mini" data-hwrate="${i}" title="Toggle 16k compact / 32k hi-fi">${s.halfRate ? '16k' : '32k'}</button>
@@ -4195,14 +4273,15 @@ function renderHwBankDrawer(drawer) {
             <button class="btn mini" data-hwdel="${i}" title="Remove slot">×</button>
           </div>
         </div>`;
-      }).join('') : '<div style="font-size:11px;color:var(--text-muted);padding:6px">Empty bank — choose a Quick Pack, import custom WAVs, or add instruments below.</div>'}
+      }).join('') : '<div style="font-size:11px;color:var(--text-muted);padding:6px">Empty bank — choose a Quick Pack, import custom WAVs, or add instruments/Keygroups below.</div>'}
     </div>
     <div class="hwbank-row">
-      <div style="display:flex;gap:6px;align-items:center;flex:1;min-width:220px">
-        <select id="hwAddSelect" style="flex:1;max-width:250px;background:var(--bg-panel);color:var(--text-primary);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:11px">
+      <div style="display:flex;gap:6px;align-items:center;flex:1;min-width:220px;flex-wrap:wrap">
+        <select id="hwAddSelect" style="flex:1;max-width:230px;background:var(--bg-panel);color:var(--text-primary);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:11px">
           ${PRESETS.map((p, idx) => `<option value="${idx}">${p.isUser ? '[USER] ' : ''}${p.name}</option>`).join('')}
         </select>
-        <button class="btn mini" id="hwAddBtn" ${hwBankState.slots.length >= 16 ? 'disabled' : ''}>＋ Add Slot</button>
+        <button class="btn mini" id="hwAddBtn" ${hwBankState.slots.length >= HW_BANK_MAX_SLOTS ? 'disabled' : ''}>＋ Add Slot</button>
+        <button class="btn mini" id="hwAddKgBtn" title="Add 3-Zone Multi-Sample Keygroup (Low/Mid/High splits)" style="border-color:rgba(34,211,238,0.45);color:#22d3ee" ${hwBankState.slots.length > HW_BANK_MAX_SLOTS - 3 ? 'disabled' : ''}>＋ Keygroup (3×)</button>
         <button class="btn mini" id="hwImportAudioBtn" title="Import your own WAV/MP3 as a playable User Sample">⬆ Import WAV</button>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -4213,12 +4292,14 @@ function renderHwBankDrawer(drawer) {
     </div>
     <div style="font-size:10px;font-family:var(--mono);color:var(--text-muted)">${hwBankState.statusMsg}</div>`;
 
+  drawer.querySelector('#hwPackMaster').onclick = () => loadHwPack('master');
   drawer.querySelector('#hwPackCinema').onclick = () => loadHwPack('cinema');
   drawer.querySelector('#hwPackJazz').onclick = () => loadHwPack('jazz');
   drawer.querySelector('#hwPackBand').onclick = () => loadHwPack('band');
   drawer.querySelector('#hwPackHiphop').onclick = () => loadHwPack('hiphop');
   drawer.querySelector('#hwPackClear').onclick = () => { hwBankState.slots = []; saveHwBankState(); renderDrawer(); };
   drawer.querySelector('#hwAddBtn').onclick = () => addPresetToHwBank(+drawer.querySelector('#hwAddSelect').value);
+  drawer.querySelector('#hwAddKgBtn').onclick = () => addKeygroupToHwBank(+drawer.querySelector('#hwAddSelect').value);
   drawer.querySelector('#hwImportAudioBtn').onclick = () => document.getElementById('userSampleInput').click();
   drawer.querySelector('#hwExportBtn').onclick = exportFm1BankFile;
   drawer.querySelector('#hwFlashBtn').onclick = flashBankToFm1;
