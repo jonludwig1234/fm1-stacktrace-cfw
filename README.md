@@ -1,7 +1,7 @@
 # FM-1 Stack Trace CFW (Custom Firmware + K250 Web Workstation)
 
 > **Launch the Live Web UI:** [**Open FM-1 Stack Trace Unified Studio (Web UI + 240×240 Hardware LCD Mirror)**](https://jonludwig1234.github.io/fm1-stacktrace-cfw/) — runs directly in your browser with Web Audio synthesis, zero install required.  
-> **Documentation & Tutorial:** [**Getting Started Guide & Complete User's Manual (`docs/MANUAL.md`)**](docs/MANUAL.md) · [**Complete Hardware Deep-Dive Tutorial Video (21m 07s, 1080p)**](demos/FM1_STACKTRACE_COMPLETE_TUTORIAL.mp4)
+> **Documentation & Tutorial:** [**Getting Started Guide & Complete User's Manual (`docs/MANUAL.md`)**](docs/MANUAL.md) · [**Complete Hardware Deep-Dive Tutorial Video (21m 06s, 1080p)**](demos/FM1_STACKTRACE_COMPLETE_TUTORIAL.mp4)
 
 **Open-source Custom Firmware (`FM1_OFFICIAL_OPEN.fwsc` / `FM1_K250_STACKTRACE.fwsc`) for the M-VAVE FM-1 Groovebox / Synthesizer**, built on FM1 Open V14 with 4 new Q23 fixed-point DSP synthesis engines (`+ K250 Sampler`), a 128-step Pro Sequencer, Euclidean & 303 Acid generators, an 8-scene clip launcher, live Grit & Punch FX, a zero-flash-write sample slicer, MIDI CC Learn, 6 built-in MIDI-driven showcase demos, USB WebMIDI custom K250/user sample bank flashing, and a standalone K250 & multi-engine browser workstation.
 
@@ -74,7 +74,7 @@ https://github.com/jonludwig1234/fm1-stacktrace-cfw/releases/download/v1.0.0-sta
 
 See the step-by-step [**Getting Started Guide & Complete User's Manual**](docs/MANUAL.md) alongside all 6 mastered demo WAVs in [`demos/`](demos/) on [`v1.2.0-stacktrace`](../../releases/tag/v1.2.0-stacktrace):
 
-- [`demos/FM1_STACKTRACE_COMPLETE_TUTORIAL.mp4`](demos/FM1_STACKTRACE_COMPLETE_TUTORIAL.mp4) — 21m 07s 1080p Complete Hardware Deep-Dive Masterclass (10 modules with live synchronized DSP/sample demonstrations covering M-VAVE FM-1 tour, backup/flash/rollback, panel shortcuts, all 7 synth engines, 8-bar sequencer & Euclidean/Acid generators, sample slicer, FX/Drop FX/MIDI Learn, Scenes/Demos, USB sample flashing & 5-minute jam recipe)
+- [`demos/FM1_STACKTRACE_COMPLETE_TUTORIAL.mp4`](demos/FM1_STACKTRACE_COMPLETE_TUTORIAL.mp4) — 21m 06s 1080p Complete Hardware Deep-Dive Masterclass (10 modules with audio-reactive hardware panels, rotating knob dials, live synchronized DSP/sample demonstrations, 32-slot Flash Bank & Keygroup tour)
 - [`demos/FM1_K250_STACKTRACE_YOUTUBE_16x9.mp4`](demos/FM1_K250_STACKTRACE_YOUTUBE_16x9.mp4) — 5m 59s 16:9 feature walkthrough
 - [`demos/FM1_K250_STACKTRACE_SHORT_9x16.mp4`](demos/FM1_K250_STACKTRACE_SHORT_9x16.mp4) — 56s 9:16 vertical showcase
 - [`demos/FM1_K250_SONG1_ORCHESTRA_56s.wav`](demos/FM1_K250_SONG1_ORCHESTRA_56s.wav) — Beethoven Concerto No. 3 Orchestra (56s)
