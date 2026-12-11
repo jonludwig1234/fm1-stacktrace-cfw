@@ -1,7 +1,7 @@
 # FM-1 Stack Trace CFW (Custom Firmware + K250 Web Workstation)
 
 > **Launch the Live Web UI:** [**Open FM-1 Stack Trace Unified Studio (Web UI + 240×240 Hardware LCD Mirror)**](https://jonludwig1234.github.io/fm1-stacktrace-cfw/) — runs directly in your browser with Web Audio synthesis, zero install required.  
-> **Documentation & Tutorial:** [**Getting Started Guide & Complete User's Manual (`docs/MANUAL.md`)**](docs/MANUAL.md) · [**Complete Hardware Deep-Dive Tutorial Video (21m 06s, 1080p)**](demos/FM1_STACKTRACE_COMPLETE_TUTORIAL.mp4)
+> **Documentation & Tutorial:** [**Getting Started Guide & Complete User's Manual (`docs/MANUAL.md`)**](docs/MANUAL.md) · [**Complete Hardware Deep-Dive Tutorial Video (21m 06s, 1080p)**](demos/FM1_STACKTRACE_COMPLETE_TUTORIAL.mp4) ([**Watch on YouTube**](https://youtu.be/Qvg9mBqNwbc))
 
 **Open-source Custom Firmware (`FM1_OFFICIAL_OPEN.fwsc` / `FM1_K250_STACKTRACE.fwsc`) for the M-VAVE FM-1 Groovebox / Synthesizer**, built on FM1 Open V14 with 4 new Q23 fixed-point DSP synthesis engines (`+ K250 Sampler`), a 128-step Pro Sequencer, Euclidean & 303 Acid generators, an 8-scene clip launcher, live Grit & Punch FX, a zero-flash-write sample slicer, MIDI CC Learn, 6 built-in MIDI-driven showcase demos, USB WebMIDI custom K250/user sample bank flashing, and a standalone K250 & multi-engine browser workstation.
 
