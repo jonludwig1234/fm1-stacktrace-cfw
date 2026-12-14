@@ -504,12 +504,14 @@ static __attribute__((noinline)) void header(const struct groove_view *v)
     cache->header_cache = sig;
     if (first) {
         paint_fill(0, 0, 240, 30, BACK);
-        text(122, 7, "/", 1, DIM, BACK);
+        text(123, 7, "/", 1, DIM, BACK);
     }
     if (first || (changed & (1U << 27)))
-        text(165, 19, groove_project_dirty() ? "*" : " ", 1, AMBER, BACK);
-    if (first || (changed & (7U << 24)))
-        number(128, 7, v->sequence_length, 2, 1, DIM, BACK);
+        text(172, 19, groove_project_dirty() ? "*" : " ", 1, AMBER, BACK);
+    if (first || (changed & (7U << 24))) {
+        paint_fill(129, 7, 19, 8, BACK);
+        number(129, 7, v->sequence_length, 2, 1, DIM, BACK);
+    }
     /* Fixed-width glyphs replace their own background; a moving playhead
      * only updates its two digits and, at a page boundary, two indicators. */
     if (first || (changed & 1023U)) {
@@ -525,10 +527,13 @@ static __attribute__((noinline)) void header(const struct groove_view *v)
             1, v->clock_state == GROOVE_CLOCK_LOST ? AMBER : DIM, BACK);
     }
     if (first || (changed & ((1U << 16) | (1U << 28))))
-        text(80, 7, v->playing ? "PLAY " : paused ? "PAUSE" : "STOP ", 1,
+        text(78, 7, v->playing ? "PLAY" : paused ? "PAUS" : "STOP", 1,
              v->playing ? GREEN : paused ? AMBER : DIM, BACK);
-    if (first || (changed & (63U << 10)))
-        number(110, 7, v->play_step + 1, 2, 1, TEXT, BACK);
+    if (first || (changed & (63U << 10))) {
+        unsigned disp_step = v->play_step + 1U;
+        paint_fill(104, 7, 19, 8, BACK);
+        number(disp_step >= 100U ? 104U : 110U, 7, (int)disp_step, disp_step >= 100U ? 3U : 2U, 1, TEXT, BACK);
+    }
     for (unsigned i = 0; i < 4; ++i) {
         unsigned active = v->playing && i == v->play_step / 16;
         unsigned was_active = (previous & (1U << 16)) && i == ((previous >> 14) & 3U);
@@ -537,8 +542,8 @@ static __attribute__((noinline)) void header(const struct groove_view *v)
     }
     if (first || (changed & (1U << 22))) {
         char oct_lbl[4] = {'C', (char)('4' + clamp(octave, -2, 2)), ' ', 0};
-        text(142, 7, oct_lbl, 1, ACCENT, BACK);
-        text(142, 18, step_follow ? "FLW" : "EDT", 1, step_follow ? GREEN : AMBER, BACK);
+        text(151, 7, oct_lbl, 1, ACCENT, BACK);
+        text(151, 18, step_follow ? "FLW" : "EDT", 1, step_follow ? GREEN : AMBER, BACK);
     }
     if (first || (changed & ((1U << 16) | (1U << 17) | (1U << 23) | (7U << 29)))) {
         uint16_t color = writing ? AMBER : PANEL;

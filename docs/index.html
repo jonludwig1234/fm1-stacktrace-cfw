@@ -536,7 +536,12 @@
     .demo-pill { max-width: 100%; }
     .demo-pill select { max-width: 120px; }
     .main, .main.hw-hidden { display: flex; flex-direction: column; overflow: visible; }
-    .browser { border-right: none; border-bottom: 1px solid var(--border); max-height: 240px; }
+    .browser { border-right: none; border-bottom: 1px solid var(--border); max-height: 360px; }
+    .browser-head { padding: 8px 12px; gap: 6px; }
+    .cat-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .cat-pills::-webkit-scrollbar { display: none; }
+    .pill { flex-shrink: 0; }
+    .preset-list { min-height: 150px; }
     .stage { overflow: visible; padding: 12px; }
     .track-identity { flex: 1 1 100%; min-width: 0; }
     .hw-panel { border-left: none; border-top: 1px solid var(--border); padding: 12px; }
@@ -575,8 +580,8 @@
       <span>FM-1 STACK TRACE</span>
     </div>
 
-    <div class="cmd-trigger" id="cmdTrigger" tabindex="0" role="button" aria-label="Search 23 Kurzweil ROM instruments, user samples, engines, or demos" title="Quick jump to any K250 or User instrument, demo, or engine">
-      <span>Search 23 K250 ROM + User samples, engines, or demos...</span>
+    <div class="cmd-trigger" id="cmdTrigger" tabindex="0" role="button" aria-label="Search 30 K250 ROM and User samples, engines, or demos" title="Quick jump to any K250 or User instrument, demo, or engine">
+      <span>Search K250 &amp; User...</span>
       <span class="kbd">/ or ⌘K</span>
     </div>
 
@@ -3527,12 +3532,20 @@ document.getElementById('browserSearch').oninput = (e) => { state.search = e.tar
 document.getElementById('playBtn').onclick = togglePlay;
 document.getElementById('demoSelect').onchange = (e) => {
   state.demoSelected = +e.target.value;
-  startDemo(state.demoSelected);
+  if (state.demoPlaying >= 0 || state.demoLoading) startDemo(state.demoSelected);
+  else syncDemoControls();
+  e.target.blur();
 };
 document.getElementById('demoTopPlayBtn').onclick = () => {
   if (state.demoPlaying >= 0 || state.demoLoading) stopDemo();
   else startDemo(+document.getElementById('demoSelect').value || 0);
 };
+document.addEventListener('click', (e) => {
+  if (e.detail > 0) {
+    const ctrl = e.target.closest && e.target.closest('button, [role="button"]');
+    if (ctrl && typeof ctrl.blur === 'function') ctrl.blur();
+  }
+}, true);
 document.getElementById('bpmPill').onclick = () => { state.bpm = state.bpm >= 160 ? 96 : state.bpm + 4; saveSession(); applyAccent(); drawHwLcd(); };
 document.getElementById('bpmPill').onwheel = (e) => { e.preventDefault(); state.bpm = Math.max(60, Math.min(200, state.bpm + (e.deltaY < 0 ? 1 : -1))); saveSession(); applyAccent(); drawHwLcd(); };
 document.getElementById('masterVol').oninput = (e) => { state.masterVol = +e.target.value; updateMasterFx(); saveSession(); };
